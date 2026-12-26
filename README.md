@@ -20,6 +20,9 @@ python3 scripts/validate_pbrp.py
 ./scripts/pbrp_sync.sh --path ~/pbrp-16 -j4
 ```
 
+## Just putting some personal efforts to bring up support for Modern devices. 
+
+
 ## Documentation & Audit Deliverables
 
 1. [PBRP_REBORN_CHANGELOG.md](PBRP_REBORN_CHANGELOG.md) — Append-only chronological record
