@@ -37,14 +37,15 @@ Each upstream component retains its original copyright notices and license:
             https://github.com/PitchBlackRecoveryProject/vendor_pb
             https://github.com/PitchBlackRecoveryProject/vendor_utils
 
-5. keycheck utility (pbrp/vendor_utils/keycheck)
+5. keycheck utility (vendor/utils/keycheck)
    Copyright (C) 2010 The Android Open Source Project
    Copyright (C) 2015-2016 The CyanogenMod Project
-   License: Apache License 2.0 / BSD (see pbrp/vendor_utils/keycheck/NOTICE)
+   License: Apache License 2.0 / BSD (see vendor/utils/keycheck/NOTICE)
 
-6. Fonts (pbrp/recovery_layer/gui/theme/common/fonts)
-   See pbrp/recovery_layer/gui/theme/common/fonts/OFL.txt
-   (SIL Open Font License 1.1).
+6. Fonts (bootable/recovery/gui/theme/common/fonts)
+   See bootable/recovery/gui/theme/common/fonts/OFL.txt
+   (SIL Open Font License 1.1; per-font license audit for all 7 TTF files
+   remains UNRESOLVED — see PBRP_REBORN_LICENSE_AUDIT.md).
 
 7. Combined work license
    Because this integration combines Apache-2.0 and GPL-3.0-or-later
@@ -55,5 +56,12 @@ Each upstream component retains its original copyright notices and license:
 8. Isolated third-party flashable tool archives
    Legacy prebuilt tool zips from PBRP vendor_utils (PBRP/tools/*.zip) are
    NOT redistributed directly in this repository pending per-archive license
-   and binary verification. See docs/06_licensing_and_attribution.md and
-   pbrp/vendor_utils/scripts/fetch_pbrp_tools.sh.
+   and binary verification. See PBRP_REBORN_LICENSE_AUDIT.md and
+   vendor/utils/scripts/fetch_pbrp_tools.sh.
+
+9. Copyright & AI-Assisted Development Notice
+   Copyright (C) 2026 PBRP REBORN Contributors applies only to newly
+   authored integration code, scripts, manifests, and documentation.
+   Portions of this integration were developed with AI assistance under
+   maintainer direction; human review, compilation, runtime/device testing,
+   and final license verification are required before release.

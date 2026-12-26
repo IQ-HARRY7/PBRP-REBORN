@@ -896,7 +896,7 @@
 		<string name="pb_coming_soon2">Простите нас, но это скоро будет</string>	
 		<string name="pb_theme_1">Не стесняйтесь присылать свои пользовательские темы</string>
 		<string name="pb_theme_2">по адресу</string>		
-		<string name="pb_tools_info">Информацию о инструментах вы можете найти на pbrp.ml/docs/tools</string>
+		<string name="pb_tools_info">ZIP-архивы инструментов не включены; поместите проверенные ZIP в /sdcard/PBRP/tools</string>
 		<string name="advanced3_txt">Нажми на Advanced</string>
 	</resources>
 </language>

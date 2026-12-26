@@ -943,7 +943,7 @@
 		<string name="patch_avb2">AVB 2.0 검증</string>
 		<string name="pb_patch_avb2">AVB 2.0 패치됨</string>
 		<string name="pb_patch_avb_no">AVB 2.0 패치 필요 없음</string>
-		<string name="pb_tools_info">도구 정보: pbrp.ml/docs/tools</string>
+		<string name="pb_tools_info">도구 ZIP은 기본 포함되지 않습니다; 검증된 ZIP을 /sdcard/PBRP/tools에 배치하세요</string>
 		<string name="pb_coming_soon2">죄송합니다. 준비 중입니다!</string>
 		<string name="pb_theme_1">직접 만든 테마를 저희에게 보내주세요!</string>
 		<string name="pb_theme_2">홈페이지 주소:</string>

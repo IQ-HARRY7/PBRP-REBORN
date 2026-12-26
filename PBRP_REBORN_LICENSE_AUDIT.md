@@ -23,3 +23,8 @@ Each component in this repository retains its **own original license and copyrig
 - `vendor_utils/updater/awk` (1.1 MB prebuilt binary) — **EXCLUDED** (not used by `updater/update-binary`; copy line also removed from `vendor/utils/build/tasks/pbrp.mk`; source/license unbundled upstream).
 - `vendor_pb/build/tools/{Darwin,Linux}/vdexExtractor` and `smali/{baksmali,smali}.jar` — **EXCLUDED** (unneeded for recovery builds; licensing/source not audited here).
 - `vendor/utils/pb_devices.json` — intentionally initialized to `{}` (no upstream maintainer personal roster redistributed; `PB_OFFICIAL=true` fails closed offline unless device is added).
+
+## Copyright & AI-Assisted Development Notice
+
+- Upstream copyright ownership remains solely with the respective projects (AOSP, TeamWin/TWRP, OrangeFox Recovery Project, PitchBlack Recovery Project, CyanogenMod, and third-party authors/font creators). Copyright (C) 2026 PBRP REBORN Contributors applies only to newly authored integration code, scripts, manifests, and documentation where permitted by the applicable license.
+- **AI-assisted development**: Portions of this integration (source reconciliation, C++ ports, build-graph/XML auditing, static validation tooling, and Markdown documentation) were prepared with AI assistance under maintainer direction. Human review, `x86_64` compilation, runtime/device validation, and resolution of all `UNRESOLVED` license items above are required prior to redistribution or release.
