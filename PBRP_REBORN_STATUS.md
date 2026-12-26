@@ -30,7 +30,7 @@
 
 ## Open Items / Unresolved Blockers
 
-1. Review and merge [PR #1](https://github.com/IQ-HARRY7/PBRP-REBORN/pull/1) (`fix/manifest-native-source-integration` → `android-16.0`) so default `repo sync pbrp-reborn` pulls all corrective commits.
+1. Merge the root `default.xml` manifest update (`fix/manifest-native-source-integration` → `android-16.0`) so `repo init -u https://github.com/IQ-HARRY7/PBRP-REBORN.git -b android-16.0 && repo sync` works directly on `android-16.0`. (Previous PR #1 and PR #2 are merged.)
 2. Run a full Android 16 build on an `x86_64` host with a real Android 16 device tree (`breakfast <codename> userdebug && mka pbrp`, verifying `libfoxui` PBRP theme loading, `keycheck` static link under A16 `lld`, and `orscmd`).
 3. Verify per-font licenses for the 7 TTF files in `bootable/recovery/gui/theme/common/fonts/` and prebuilt `me.twrp.twrpapp.apk` / `7za` notices before redistribution.
 4. Add pinned `sha256` + verified license metadata to `vendor/utils/pb_tools.json` before enabling downloads of any legacy `PBRP/tools/*.zip` archives.

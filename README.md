@@ -4,7 +4,9 @@ Manifest-native **PitchBlack Recovery Project (PBRP)** source integration target
 
 `IQ-HARRY7/PBRP-REBORN` is a direct Android `repo` manifest repository (root [`default.xml`](default.xml), [`twrp-default.xml`](twrp-default.xml), [`fox.xml`](fox.xml), [`remove-minimal.xml`](remove-minimal.xml), [`pbrp.xml`](pbrp.xml)) matching the official **PBRP** (`manifest_pb`) and **OrangeFox** (`Manifest`) sync workflow — exposing `bootable/recovery`, `vendor/pb`, and `vendor/utils` via `repo`-managed directory `<linkfile>` entries.
 
-> **Current status**: Manifest integration, isolated project-only `repo sync`, full 413-project shallow upstream `repo sync` (`--depth=1`, `81G`), and static validation **passed** on `fix/manifest-native-source-integration` ([PR #1](https://github.com/IQ-HARRY7/PBRP-REBORN/pull/1), awaiting review/merge into `android-16.0`). **Compilation, runtime, and device testing have NOT been performed** (AOSP 16 prebuilts require an `x86_64` Linux build host). See [PBRP_REBORN_STATUS.md](PBRP_REBORN_STATUS.md).
+> **Just putting some personal efforts to bring up support for Modern devices.**
+
+> **Current status**: Manifest integration, isolated project-only `repo sync`, full 413-project shallow upstream `repo sync` (`--depth=1`, `81G`), and static validation **passed** (PR #1 and PR #2 merged into `android-16.0`; root `repo` manifest update pushed on `fix/manifest-native-source-integration`). **Compilation, runtime, and device testing have NOT been performed** (AOSP 16 prebuilts require an `x86_64` Linux build host). See [PBRP_REBORN_STATUS.md](PBRP_REBORN_STATUS.md).
 
 ---
 
@@ -231,20 +233,9 @@ Each upstream component retains its own original copyright notices and license �
 - **Android Open Source Project (AOSP)** — `android-16.0.0_r1` (Apache-2.0)
 - **CyanogenMod (`keycheck`)** — Copyright (C) 2010 AOSP, 2015–2016 The CyanogenMod Project (BSD / Apache-2.0)
 - **PBRP REBORN integration layer & documentation** — Copyright (C) 2026 PBRP REBORN Contributors
-## Just putting some personal efforts to bring up support for Modern devices. 
 
-
-## Documentation & Audit Deliverables
-
-See [LICENSE](LICENSE), [NOTICE](NOTICE), and [PBRP_REBORN_LICENSE_AUDIT.md](PBRP_REBORN_LICENSE_AUDIT.md) (including items marked `UNRESOLVED` pending verification before redistribution).
+Some OrangeFox source code is used to build this; all OrangeFox license and copyright headers are preserved. Credits go to PitchBlack Recovery Project and OrangeFox Recovery Project. See [LICENSE](LICENSE), [NOTICE](NOTICE), and [PBRP_REBORN_LICENSE_AUDIT.md](PBRP_REBORN_LICENSE_AUDIT.md) (including items marked `UNRESOLVED` pending verification before redistribution).
 
 ## AI-Assisted Development Notice
 
-Portions of this Android 16+ integration — including manifest modernization, C++ porting, build-graph and UI cross-reference auditing, static validation scripts, and documentation — were developed with **AI assistance** under project direction. All AI-assisted changes remain subject to human code review, full `x86_64` compilation, runtime testing, device validation, and final license verification before release.
-Each component keeps its own original license (Apache-2.0, GPL-3.0-or-later, BSD); see [LICENSE](LICENSE), [NOTICE](NOTICE), and [PBRP_REBORN_LICENSE_AUDIT.md](PBRP_REBORN_LICENSE_AUDIT.md) (including items marked `UNRESOLVED`).
-
-## Copyright 
-some OrangeFox Source code is used to build this. the OrangeFox licence & Copyright headers are preserved. All credits goes to Pitch Black recovery project & OrangeFox recovery project.
-
-## AI Assisted development 
-Agentic AI is used to build this. (Antigravity)
+Agentic AI (Antigravity) was used to assist with parts of this Android 16+ integration — including manifest modernization, C++ porting, build-graph and UI cross-reference auditing, static validation scripts, and documentation — under project direction. All AI-assisted changes remain subject to human code review, full `x86_64` compilation, runtime testing, device validation, and final license verification before release.
