@@ -178,3 +178,11 @@ Per `PBRP_REBORN_EXECUTION_DIRECTIVE.md`, every meaningful modification, port, e
 
 - Updated `README.md`, `PBRP_REBORN_LICENSE_AUDIT.md`, and `NOTICE` with explicit upstream copyright attribution, PBRP REBORN integration copyright notice, and an honest AI-assisted development disclosure.
 - Corrected stale `pbrp/` and `docs/06_licensing_and_attribution.md` paths in `NOTICE` and noted that per-font TTF license verification remains `UNRESOLVED`.
+
+---
+
+## 2026-12-26 — Entry 008: Root `repo` Manifest Matching Official PBRP & OrangeFox
+
+- Moved `manifest/pbrp.xml` → root `pbrp.xml`, removed `manifest/`, and placed verified `OrangeFox/Manifest` (`fox_16.0` @ `57c0eb5f6bba9474940d4009cb54388af89ad716`) `default.xml`, `twrp-default.xml`, `fox.xml`, and `remove-minimal.xml` at repo root with `<include name="pbrp.xml"/>` in `default.xml`.
+- Users can now initialize and sync directly with standard `repo init -u https://github.com/IQ-HARRY7/PBRP-REBORN.git -b android-16.0 && repo sync -c -j$(nproc --all) --no-clone-bundle --no-tags` — matching official PBRP (`manifest_pb`) and OrangeFox (`Manifest`) with no wrapper script or manual `.repo/local_manifests/` copy.
+- Updated `scripts/validate_pbrp.py`, `scripts/pbrp_sync.sh`, `README.md`, `PBRP_REBORN_SOURCE_SETUP.md`, and `PBRP_REBORN_ARCHITECTURE.md`.

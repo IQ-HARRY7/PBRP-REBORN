@@ -8,7 +8,7 @@ set -euo pipefail
 #
 # This script does NOT perform post-sync rm -rf / copy / ad-hoc symlink
 # overlays. PBRP-REBORN is declared as a first-class repo project in
-# manifest/pbrp.xml with directory <linkfile> entries managed directly by repo.
+# pbrp.xml (included by root default.xml) with directory <linkfile> entries managed directly by repo.
 #
 # This script does NOT compile or build recovery images.
 
@@ -18,7 +18,7 @@ JOBS=4
 VERIFY_ONLY=0
 PROJECT_ONLY=0
 SKIP_BUILD_MAKE_PATCH=0
-LOCAL_MANIFEST_SRC="${REPO_ROOT}/manifest/pbrp.xml"
+LOCAL_MANIFEST_SRC="${REPO_ROOT}/pbrp.xml"
 PBRP_PROJECT_PATH="pbrp-reborn"
 
 FOX_MANIFEST_URL="https://gitlab.com/OrangeFox/Manifest.git"
@@ -39,7 +39,7 @@ Options:
   -p, --path <dir>            Absolute path to new or existing PBRP repo workspace (required)
   -j, --jobs <n>              repo sync concurrency (default: ${JOBS})
       --project-only          Low-storage mode: sync only '${PBRP_PROJECT_PATH}' (no full AOSP sync)
-      --local-manifest <xml>  Override local manifest file (default: manifest/pbrp.xml)
+      --local-manifest <xml>  Override local manifest file (default: pbrp.xml)
       --skip-build-make-patch Do not apply patches/build_make/0001-pbrp-build-hooks.patch
       --verify-only           Check prerequisites and pinned manifest settings only
   -h, --help                  Show this help message

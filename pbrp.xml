@@ -1,15 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-     PBRP REBORN — First-Class Android repo Local Manifest Overlay
+     PBRP REBORN — Root Android repo Manifest Overlay
 
-     Authoritative composition strategy:
-       Base manifest:   https://gitlab.com/OrangeFox/Manifest.git
-                        branch: fox_16.0
-                        verified SHA: 57c0eb5f6bba9474940d4009cb54388af89ad716
-       Local overlay:   this file installed at .repo/local_manifests/pbrp.xml
+     Included directly by root default.xml (matching official PBRP manifest_pb
+     and OrangeFox/Manifest conventions) so users sync directly with repo init
+     and repo sync (see README.md for the exact command flags).
 
-     Registers the PBRP REBORN monorepo (IQ-HARRY7/PBRP-REBORN) as a normal
-     repo-managed project at path "pbrp-reborn" and exposes its three standard
+     Based on OrangeFox/Manifest (fox_16.0 @ 57c0eb5f6bba9474940d4009cb54388af89ad716).
+
+     Registers PBRP-REBORN at path "pbrp-reborn" and exposes its three standard
      Android workspace directories via supported repo directory <linkfile>s:
        - pbrp-reborn/bootable/recovery  -> bootable/recovery
        - pbrp-reborn/vendor/pb          -> vendor/pb

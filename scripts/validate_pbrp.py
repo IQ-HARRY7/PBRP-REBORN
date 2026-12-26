@@ -42,16 +42,30 @@ def fail(msg):
 
 
 def check_manifest_native_repo():
-    print("\n1. Native repo manifest integration & sync script hygiene")
-    pbrp_xml = os.path.join(REPO, "manifest/pbrp.xml")
-    if not os.path.isfile(pbrp_xml):
-        fail("Missing manifest/pbrp.xml")
-        return
+    print("\n1. Native root repo manifest integration & sync script hygiene")
+    for mf in ("default.xml", "twrp-default.xml", "fox.xml", "remove-minimal.xml", "pbrp.xml"):
+        mfp = os.path.join(REPO, mf)
+        if not os.path.isfile(mfp):
+            fail(f"Missing root manifest file: {mf}")
+            return
+        try:
+            ET.parse(mfp)
+        except Exception as e:
+            fail(f"Invalid manifest XML ({mf}): {e}")
+            return
+    ok("All 5 root repo manifest XMLs present and valid XML 1.0")
 
+    def_txt = open(os.path.join(REPO, "default.xml"), "r", encoding="utf-8").read()
+    if '<include name="pbrp.xml"/>' in def_txt and '<include name="twrp-default.xml"/>' in def_txt:
+        ok("root default.xml includes twrp-default.xml and pbrp.xml")
+    else:
+        fail("root default.xml missing twrp-default.xml or pbrp.xml include")
+
+    pbrp_xml = os.path.join(REPO, "pbrp.xml")
     root = ET.parse(pbrp_xml).getroot()
     remotes = {r.attrib.get("name"): r.attrib.get("fetch", "") for r in root.findall("remote")}
     if remotes.get("pbrp") == "https://github.com/IQ-HARRY7":
-        ok("manifest/pbrp.xml declares remote 'pbrp' -> https://github.com/IQ-HARRY7")
+        ok("pbrp.xml declares remote 'pbrp' -> https://github.com/IQ-HARRY7")
     else:
         fail(f"Unexpected 'pbrp' remote: {remotes}")
 
@@ -62,16 +76,16 @@ def check_manifest_native_repo():
         ("device/sm84xx-common", "device/xiaomi/sm84xx-common"),
     ):
         if pair in removed:
-            ok(f"manifest/pbrp.xml removes {pair[0]} ({pair[1]})")
+            ok(f"pbrp.xml removes {pair[0]} ({pair[1]})")
         else:
-            fail(f"manifest/pbrp.xml missing <remove-project name='{pair[0]}' path='{pair[1]}'/>")
+            fail(f"pbrp.xml missing <remove-project name='{pair[0]}' path='{pair[1]}'/>")
 
     proj = next((p for p in root.findall("project") if p.attrib.get("path") == "pbrp-reborn"), None)
     if proj is None:
-        fail("manifest/pbrp.xml does not declare <project path='pbrp-reborn'>")
+        fail("pbrp.xml does not declare <project path='pbrp-reborn'>")
     else:
         if proj.attrib.get("name") == "PBRP-REBORN" and proj.attrib.get("remote") == "pbrp" and proj.attrib.get("revision") == "android-16.0":
-            ok("manifest/pbrp.xml declares PBRP-REBORN @ android-16.0 as first-class repo project")
+            ok("pbrp.xml declares PBRP-REBORN @ android-16.0 as first-class repo project")
         else:
             fail(f"Unexpected pbrp-reborn project attributes: {proj.attrib}")
         links = {(lf.attrib.get("src"), lf.attrib.get("dest")) for lf in proj.findall("linkfile")}
@@ -81,11 +95,11 @@ def check_manifest_native_repo():
             else:
                 fail(f"Invalid or missing directory linkfile: {rel}")
 
-    # Confirm redundant duplicate manifest copies were removed (single source of truth)
-    for stale in ("default.xml", "twrp-default.xml", "fox.xml", "remove-minimal.xml"):
-        if os.path.exists(os.path.join(REPO, "manifest", stale)):
-            fail(f"Stale duplicate manifest still present: manifest/{stale}")
-    ok("Single authoritative local manifest (no stale duplicate XML copies)")
+    # Confirm no stale duplicate manifest/ directory copies remain
+    if os.path.exists(os.path.join(REPO, "manifest")):
+        fail("Stale duplicate manifest/ directory still present (root XMLs are authoritative)")
+    else:
+        ok("Single authoritative root manifest set (no duplicate manifest/ directory)")
 
     # Confirm pbrp_sync.sh has no destructive post-sync overlay replacement
     sync_txt = open(os.path.join(REPO, "scripts/pbrp_sync.sh"), "r", encoding="utf-8").read()
