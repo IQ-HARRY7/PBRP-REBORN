@@ -1,0 +1,19 @@
+# 03 — PBRP Feature Migration Report (`android-14.0` → Android 16)
+
+| Original PBRP Feature | Source in `android-14.0` | Dependencies | Android 16 Integration Point | Status |
+|---|---|---|---|---|
+| Project identity (`ro.pb.*`, `pb_ver`, `pb_info`, `pb_device`, `pb_maintainer`, `pb_build`) | `Android.mk`, `variables.h`, `twrp.cpp`, `vendor_pb/config/version.mk` | Make cflags, `DataManager` | `pbrp/recovery_layer/pbrp_branding.mk`, `pb_compat.hpp`, `0001-pbrp-integration.patch`, `vendor_pb/config/version.mk` | Implemented & Patch-verified |
+| AVB footer patch (`PBFunc::patchAVB`) | `pbfun.cpp` | POSIX `open`/`fstat`/`ioctl`/`mmap` | `pbrp/recovery_layer/pbfun.{hpp,cpp}` (bugs fixed) | Implemented & Unit-tested (host) |
+| PBRP Theme Manifest (`portrait_hdpi/ui.xml`) | `gui/theme/portrait_hdpi/ui.xml` | FoxUiEngine (`libfoxui`) | Migrated `<xmlfile>` → `<xml name="/twres/...">`, fixed XML 1.0 header & `Profeject` typo, verified `libfoxui_defaults.go` `font_m`/`resolution` parsing | Implemented & XML-validated |
+| PBRP Splash (`portrait_hdpi/splash.xml`) | `gui/theme/portrait_hdpi/splash.xml` | FoxUiEngine | Escaped `&` → `&amp;`, preserved `@AlexBesida` & `Reza Adi` credits, zero OrangeFox branding | Implemented & XML-validated |
+| PBRP Extras Pages (`rename_c`, `tools`, `special_setting`, `about`, `customizations`) | `gui/theme/portrait_hdpi/extras.xml` | `pb_*` DataManager vars, `/sdcard/PBRP/tools/*` | Sanitized XML 1.0 in `pbrp/recovery_layer/gui/theme/portrait_hdpi/extras.xml` | Implemented & XML-validated |
+| PBRP Core Portrait Pages & English Strings | `gui/theme/common/portrait.xml`, `common/languages/en.xml` | FoxUiEngine XML loader | Fixed `<contitions>` typo, `</strings>` typo, `pb_inlclude_*` typo, bare `&` | Implemented & XML-validated |
+| PBRP PNG/TTF Theme Assets (161 PNG, 7 TTF) | `gui/theme/` | `OFL.txt` (SIL OFL 1.1) | Fetched from pinned `android-14.0` SHA by `scripts/pbrp_sync.sh` | Automated in sync script |
+| PBRP GUI Actions (`readfile`, `exten`, `flush_up_console`, `change_root`, `change_terminal`, `flashlight`) | `gui/action.cpp` | `libfoxui` `GUIAction` handlers | **Pending Stage 2**: port remaining `GUIAction` methods cleanly into `gui/action.cpp` against `fox_16.0` (verified not yet present in `fox_16.0/gui/action.cpp`) | Documented backlog |
+| PBRP Torch brightness slider | `Android.mk`, `gui/action.cpp` | `PB_TORCH_PATH`, `PB_TORCH_MAX_BRIGHTNESS` | Typo `PB_TORCH_BRIGHTNESS_MAX` fixed in `pbrp_branding.mk`; bridged to `OF_FL_PATH1` | Build flag implemented |
+| Flashable zip packager (`mka pbrp`) | `vendor_utils/build/tasks/pbrp.mk` | `magiskboot`, `keycheck`, `updater/` | Modernized for `recovery.img`, `vendor_boot.img`, `init_boot.img`, `ramdisk-recovery.cpio` | Implemented |
+| Recovery installer (`update-binary`) | `vendor_utils/updater/update-binary` | `magiskboot`, `unzip`, `/dev/block/by-name` | Added `IS_INIT_BOOT` (Android 13-16 GKI) alongside `vendor_boot`, recovery-as-boot, and dedicated `recovery` | Implemented & `bash -n` verified |
+| Hardware key detector (`keycheck`) | `vendor_utils/keycheck/` | `linux/input.h`, `inotify`, `poll` | Preserved verbatim (BSD/Apache-2.0) | Implemented & Host-compiled |
+| Official device verification (`pb_devices.py`) | `vendor_utils/pb_devices.py`, `vendorsetup.sh` | `pb_devices.json` | Offline-safe; removed unconditional `curl` during `envsetup.sh` | Implemented & Tested |
+| Legacy CTS version mutation hack | `vendor_pb/vendorsetup.sh` | `cts/tests/tests/os/assets/*` | Excluded (mutates shared git tree; unnecessary with `OrangeFox/cts` `fox_16.0`) | Intentionally excluded |
+| Prebuilt third-party tool zips (`PBRP/tools/*.zip`) | `vendor_utils/PBRP/tools/` | External upstream releases | Isolated via `pb_tools.json` + `scripts/fetch_pbrp_tools.sh` pending per-archive licensing audit | Isolated |
