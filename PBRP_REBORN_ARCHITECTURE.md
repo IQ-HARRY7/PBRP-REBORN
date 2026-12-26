@@ -1,45 +1,49 @@
 # PBRP REBORN — Architecture
 
-## Why `bootable/recovery/`, `vendor/pb/`, and `vendor/utils/` Live Directly in This Repo
+## Native `repo` Project Integration
 
-Per `PBRP_REBORN_EXECUTION_DIRECTIVE.md` Section 8, upstream repos are not vendored unnecessarily unless the architecture requires it. Here:
+`IQ-HARRY7/PBRP-REBORN` is integrated as a **first-class Android `repo` project** — not a manual post-sync overlay:
 
-- `https://github.com/IQ-HARRY7/PBRP-REBORN.git` is the **single authorized destination repository** (no separate GitHub org repositories exist for `PBRP-REBORN`).
-- PBRP's customized recovery (`bootable/recovery/`), `vendor/pb/`, and `vendor/utils/` are the core PBRP deliverables and must be directly inspectable, diffable, and ready to link into an Android 16 workspace.
-- Unmodified AOSP `android-16.0.0_r1` and OrangeFox `fox_16.0` supporting repositories (~360 projects: `bionic`, `build/soong`, `system/*`, `hardware/*`, `external/*`, `prebuilts/*`, `vendor/twrp`, `vendor/recovery`) are **not** duplicated here; they are synced reproducibly from upstream via `manifest/` and `scripts/pbrp_sync.sh`.
+- **Single authoritative manifest composition strategy**:
+  1. Base manifest: `https://gitlab.com/OrangeFox/Manifest.git` (`fox_16.0`, enforced SHA `57c0eb5f6bba9474940d4009cb54388af89ad716`).
+  2. Local manifest overlay: [`manifest/pbrp.xml`](manifest/pbrp.xml) installed at `.repo/local_manifests/pbrp.xml`.
+  - Redundant duplicate copies previously committed under `manifest/` (`default.xml`, `twrp-default.xml`, `fox.xml`, `remove-minimal.xml`) were removed to eliminate drift.
+- **`pbrp.xml` declares `PBRP-REBORN` at `path="pbrp-reborn"`** and removes OrangeFox's `bootable/Recovery` (`path="bootable/recovery"`) plus Xiaomi reference device trees (`device/mondrian`, `device/sm84xx-common`).
+- **Directory `<linkfile>`s managed directly by `repo`** (verified with Google `repo` v2.75):
+  - `pbrp-reborn/bootable/recovery` → `bootable/recovery`
+  - `pbrp-reborn/vendor/pb` → `vendor/pb`
+  - `pbrp-reborn/vendor/utils` → `vendor/utils`
+- `scripts/pbrp_sync.sh` performs zero `rm -rf`, `cp -a`, or ad-hoc `ln -s` source-tree replacements.
 
-## Source Layer Boundaries
+## Layer Ownership Boundaries
 
 ```
-IQ-HARRY7/PBRP-REBORN (branch: android-16.0)
-├── bootable/recovery/        OrangeFox fox_16.0 recovery foundation (39d5a53c...)
-│   │                         + PBRP Heart (pbfun.{hpp,cpp}), pb_compat.hpp,
-│   │                           pbrp_branding.mk, C++ ports (gui/action.cpp,
-│   │                           gui/gui.cpp, gui/pages.cpp, gui/objects.hpp,
-│   │                           gui/libfoxui_defaults.go, data.cpp, twrp.cpp,
-│   │                           twrp-functions.{hpp,cpp}, openrecoveryscript.cpp,
-│   │                           twrpinstall/twinstall.cpp, Android.mk,
-│   │                           orangefox.mk, orscmd/Android.mk, variables.h)
-│   └── gui/theme/            Authentic PBRP android-14.0 theme (196 files:
-│                             161 PNGs, 7 TTFs, 27 valid XML 1.0 files incl.
-│                             23 languages), migrated to FoxUiEngine includes
-├── vendor/pb/                PBRP BoardConfig, Soong bridge, PB_* -> FOX_*/OF_*
-│                             compat layer (126 mappings), common/packages/version,
-│                             sepolicy, offline-safe vendorsetup.sh
-├── vendor/utils/             mka pbrp packager (recovery/vendor_boot/init_boot/
-│                             ramdisk-recovery.cpio), update-binary, keycheck,
-│                             offline-safe pb_devices.py, pb_tools.json
-├── manifest/                 OrangeFox fox_16.0 manifest + pbrp.xml overlay
-│                             (removes hardcoded mondrian/sm84xx-common)
-├── patches/build_make/       Minimal 2-hunk hook for OrangeFox build/make
-└── scripts/                  pbrp_sync.sh + static-only validate_pbrp.py
+Workspace (413 projects via repo)
+├── pbrp-reborn/                  <- IQ-HARRY7/PBRP-REBORN (android-16.0)
+│   ├── bootable/recovery/        <- Linked to workspace bootable/recovery
+│   │   ├── OrangeFox fox_16.0 core, fox_fifo/, libfoxui engine (licenses preserved)
+│   │   ├── PBRP Heart (pbfun.{hpp,cpp}), pb_compat.hpp, pbrp_branding.mk
+│   │   ├── PBRP C++ ports (action.cpp, objects.hpp, gui.cpp, pages.cpp,
+│   │   │   libfoxui_defaults.go, data.cpp, twrp.cpp, twrp-functions.{hpp,cpp},
+│   │   │   partition.cpp, openrecoveryscript.cpp, twinstall.cpp, orscmd/Android.mk)
+│   │   └── gui/theme/            <- Complete authentic PBRP theme (196 files, 27 valid XMLs)
+│   ├── vendor/pb/                <- Linked to workspace vendor/pb
+│   │   └── config/, build/{envsetup.sh,fingerprint.mk,tasks/cookies.mk}, sepolicy/
+│   ├── vendor/utils/             <- Linked to workspace vendor/utils
+│   │   └── build/tasks/pbrp.mk, updater/, keycheck/, pb_devices.*, pb_tools.json, scripts/
+│   ├── manifest/pbrp.xml         <- Sole authoritative local manifest overlay
+│   └── patches/build_make/       <- Minimal 3-hunk hook for OrangeFox build/make
+├── vendor/recovery/              <- OrangeFox/vendor/recovery (main) [upstream, unmodified]
+├── vendor/twrp/                  <- OrangeFox/vendor/twrp (fox_16.0) [upstream, unmodified]
+├── build/make/                   <- OrangeFox/build/make (fox_16.0) [+ minimal 3-hunk hook]
+└── ...                           <- Unmodified AOSP android-16.0.0_r1 / fox_16.0 / lineage-23.2 repos
 ```
 
-## Compatibility Rules
+## Detailed Companion Audits
 
-1. **`PB_*` public namespace**: `vendor/pb/config/pbrp_vars_compat.mk` mirrors 126 `PB_*` flags into `FOX_*`/`OF_*` only when set and not already overridden (`?=`).
-2. **`TW_*` preserved untouched**: Zero TWRP variables are renamed or redefined.
-3. **OrangeFox internals preserved**: `fox_fifo/`, `orangefox.cpp`, `libfoxui` engine, `vendor/twrp`, and `vendor/recovery` remain intact so Android 16 dynamic partitions, `fastbootd`, AVB, FBE, and Keymint v36 continue working.
-4. **OEM/SoC-agnostic**: No hardcoded device tree (`mondrian`/`sm84xx-common` removed from default sync). Add device trees via `.repo/local_manifests/`.
-
-For full history of every change, see [PBRP_REBORN_CHANGELOG.md](PBRP_REBORN_CHANGELOG.md).
+- [PBRP_REBORN_SOURCE_RECONCILIATION.md](PBRP_REBORN_SOURCE_RECONCILIATION.md) — Every PBRP Android 14 recovery path classified
+- [PBRP_REBORN_DEPENDENCY_MATRIX.md](PBRP_REBORN_DEPENDENCY_MATRIX.md) — Every `pbrp-default.xml` project mapped to Android 16
+- [PBRP_REBORN_UI_FEATURE_MATRIX.md](PBRP_REBORN_UI_FEATURE_MATRIX.md) — Every theme page and action mapped to `gui/action.cpp`
+- [PBRP_REBORN_BUILD_GRAPH_AUDIT.md](PBRP_REBORN_BUILD_GRAPH_AUDIT.md) — Make/Soong, `vendor/pb`, `vendor/utils`, and `PB_*` variable audit
+- [PBRP_REBORN_SYNC_VALIDATION.md](PBRP_REBORN_SYNC_VALIDATION.md) — Real targeted `repo sync` smoke test evidence
+- [PBRP_REBORN_CHANGELOG.md](PBRP_REBORN_CHANGELOG.md) — Append-only chronological record

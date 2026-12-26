@@ -32,9 +32,10 @@ endif
 
 ZIP_NAME := PBRP-$(TARGET_DEVICE)-$(VERSION)-$(shell date -u +%Y%m%d-%H%M)-$(PB_BUILD_TYPE).zip
 KEYCHECK := $(firstword $(wildcard $(TARGET_DIR)/recovery/root/sbin/keycheck $(TARGET_DIR)/recovery/root/system/bin/keycheck))
+PB_MAGISKBOOT_ARCH := $(if $(filter arm64,$(TARGET_ARCH)),arm64,arm)
 MAGISKBOOT_BIN := $(firstword $(wildcard \
-    $(BUILD_TOP)/vendor/recovery/prebuilt/arm64/magiskboot_updated \
-    $(BUILD_TOP)/vendor/recovery/prebuilt/arm64/magiskboot \
+    $(BUILD_TOP)/vendor/recovery/prebuilt/$(PB_MAGISKBOOT_ARCH)/magiskboot_updated \
+    $(BUILD_TOP)/vendor/recovery/prebuilt/$(PB_MAGISKBOOT_ARCH)/magiskboot \
     $(BUILD_TOP)/external/magisk-prebuilt/prebuilt/magiskboot_arm))
 
 # --- Partitioning Logic ---
@@ -92,8 +93,9 @@ else
 endif
 
 # --- Main Build Task ---
+PB_KEYCHECK_DEP := $(if $(filter keycheck,$(PRODUCT_PACKAGES)),keycheck)
 .PHONY: pbrp
-pbrp: $(pbrpimage)
+pbrp: $(pbrpimage) $(PB_KEYCHECK_DEP)
 	$(hide) echo "----------------------------------------------"
 	$(hide) echo "Building PBRP Zip for $(TARGET_DEVICE)..."
 	$(hide) echo "Mode: AB=$(AB) | RecAsBoot=$(RECOVERY_AS_BOOT) | VendorBoot=$(VENDOR_BOOT_RECOVERY) | InitBoot=$(INIT_BOOT_RECOVERY)"
@@ -108,7 +110,6 @@ pbrp: $(pbrpimage)
 	$(hide) sed -i "s/IS_RECOVERY_AS_BOOT=false/IS_RECOVERY_AS_BOOT=$(RECOVERY_AS_BOOT)/" $(WORK_PATH)/META-INF/com/google/android/update-binary
 	$(hide) sed -i "s/IS_VENDOR_BOOT=false/IS_VENDOR_BOOT=$(VENDOR_BOOT_RECOVERY)/" $(WORK_PATH)/META-INF/com/google/android/update-binary
 	$(hide) sed -i "s/IS_INIT_BOOT=false/IS_INIT_BOOT=$(INIT_BOOT_RECOVERY)/" $(WORK_PATH)/META-INF/com/google/android/update-binary
-	$(hide) if [ -f "$(BUILD_TOP)/$(PB_VENDOR)/updater/awk" ]; then cp -a "$(BUILD_TOP)/$(PB_VENDOR)/updater/awk" "$(WORK_PATH)/META-INF/"; fi
 	$(hide) if [ -n "$(MAGISKBOOT_BIN)" ] && [ -f "$(MAGISKBOOT_BIN)" ]; then cp -f "$(MAGISKBOOT_BIN)" "$(WORK_PATH)/magiskboot" && chmod 755 "$(WORK_PATH)/magiskboot"; else echo "WARNING: magiskboot binary not found; boot/vendor_boot/init_boot patching requires magiskboot"; fi
 	$(hide) if [ -n "$(KEYCHECK)" ] && [ -f "$(KEYCHECK)" ]; then cp -f "$(KEYCHECK)" "$(WORK_PATH)/META-INF/"; fi
 	$(hide) cp -f "$(RECOVERYPATH)" "$(WORK_PATH)/"

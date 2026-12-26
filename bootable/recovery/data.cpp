@@ -886,6 +886,10 @@ void DataManager::SetDefaultValues()
   mData.SetValue("pb_include_logs_after_flash", "0");
   mData.SetValue(PB_INCLUDE_DMESG_LOGGING, "0");
   mData.SetValue(PB_INCLUDE_LOGCAT_LOGGING, "0");
+  mData.SetValue(PB_RUN_SURVIVAL_BACKUP, "0");
+  mPersist.SetValue("pb_verify_incremental_ota_signature", "0");
+  mPersist.SetValue(PB_DO_SYSTEM_ON_OTA, "0");
+  mPersist.SetValue("pb_reboot_dont_disable_stock_recovery", "0");
 #ifdef PB_MAX_BRIGHT_VALUE
   mConst.SetValue("pb_torch_brightness_slider", "0");
 #else

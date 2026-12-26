@@ -3974,7 +3974,8 @@ int TWPartitionManager::Run_OTA_Survival_Backup(bool adbbackup)
   part_settings.img_bytes = 0;
   part_settings.file_bytes = 0;
   part_settings.PM_Method = PM_BACKUP;
-  bool DoSystemOnOTA = (DataManager::GetIntValue(FOX_DO_SYSTEM_ON_OTA) != 0);
+  bool DoSystemOnOTA = (DataManager::GetIntValue(FOX_DO_SYSTEM_ON_OTA) != 0 ||
+                        DataManager::GetIntValue(PB_DO_SYSTEM_ON_OTA) != 0);
 
   TWPartition *orangefox = Get_Default_Storage_Partition();
   if (orangefox)

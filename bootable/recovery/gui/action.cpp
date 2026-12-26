@@ -77,6 +77,7 @@ extern "C" {
 #include "objects.hpp"
 #include "pages.hpp"
 #include "tw_atomic.hpp"
+#include "../pbfun.hpp"
 
 GUIAction::mapFunc GUIAction::mf;
 std::set < string > GUIAction::setActionsRunningInCallerThread;
@@ -266,6 +267,7 @@ GUIAction::GUIAction(xml_node <> *node):GUIObject(node)
       ADD_ACTION(change_terminal);
       ADD_ACTION(change_codename);
       ADD_ACTION(getprop);
+      ADD_ACTION(checkforapp);
 
 	  //fordownloads actions
       ADD_ACTION(fileextension);
@@ -325,6 +327,8 @@ GUIAction::GUIAction(xml_node <> *node):GUIObject(node)
       ADD_ACTION(setvaluebyfile);
       // PBRP REBORN threaded actions (ported from PBRP android-14.0)
       ADD_ACTION(readfile);
+      ADD_ACTION(installapp);
+      ADD_ACTION(patchavb);
 
       //[f/d] Threaded actions
       ADD_ACTION(batch);
@@ -572,6 +576,25 @@ int GUIAction::flash_zip(std::string filename, int *wipe_cache)
        LOGINFO ("flash_zip: installer code = %i\n", DataManager::GetIntValue(FOX_ZIP_INSTALLER_CODE));
       //* DJ9
     }
+
+  // PBRP REBORN: copy logs after flash when pb_include_logs_after_flash is enabled
+  if (DataManager::GetIntValue("pb_include_logs_after_flash") == 1 && !simulate) {
+    PartitionManager.Mount_Current_Storage(true);
+    string curr_storage = DataManager::GetCurrentStoragePath();
+    string pbrp_log_dir = curr_storage + "/PBRP/logs";
+    string dst = TWFunc::Create_Dir_Recursive(pbrp_log_dir, 0775, AID_MEDIA_RW, AID_MEDIA_RW)
+                     ? (pbrp_log_dir + "/recovery.log")
+                     : (curr_storage + "/recovery.log");
+    string log_dir = TWFunc::Path_Exists(pbrp_log_dir) ? pbrp_log_dir : curr_storage;
+    TWFunc::copy_file("/tmp/recovery.log", dst.c_str(), 0755);
+    TWFunc::set_media_rw_permissions(dst.c_str());
+    if (DataManager::GetIntValue(PB_INCLUDE_DMESG_LOGGING) == 1)
+      TWFunc::copy_kernel_log(log_dir);
+    if (DataManager::GetIntValue(PB_INCLUDE_LOGCAT_LOGGING) == 1)
+      TWFunc::copy_logcat(log_dir);
+    sync();
+    gui_msg(Msg("copy_log=Copied recovery log to {1}")(dst));
+  }
 
   // Done
   DataManager::SetValue("ui_progress", 100);
@@ -1189,6 +1212,19 @@ int GUIAction::queuezip(std::string arg __unused)
   DataManager::GetValue("tw_filename", zip_queue[zip_queue_index]);
   if (strlen(zip_queue[zip_queue_index].c_str()) > 0)
     {
+      // PBRP REBORN: external tool ZIPs under /sdcard/PBRP/tools/ are not pre-bundled.
+      // Reject missing tool archives cleanly instead of queuing a broken flash action.
+      if (zip_queue[zip_queue_index].rfind(PB_TOOLS_DIR "/", 0) == 0 &&
+          !TWFunc::Path_Exists(zip_queue[zip_queue_index]))
+        {
+          gui_print_color("warning",
+            "External PBRP tool package not found: %s\n"
+            "Third-party tool ZIPs are not pre-bundled in PBRP REBORN.\n"
+            "Place a SHA-256 verified archive at that path to use this action.\n",
+            zip_queue[zip_queue_index].c_str());
+          zip_queue[zip_queue_index].clear();
+          return 0;
+        }
       zip_queue_index++;
       DataManager::SetValue(TW_ZIP_QUEUE_COUNT, zip_queue_index);
       DataManager::SetValue("tw_q_" + to_string(zip_queue_index), DataManager::GetStrValue("tw_file"));
@@ -3215,6 +3251,172 @@ int GUIAction::change_terminal(std::string arg)
 	} else {
 		LOGINFO("change_terminal: terminal unavailable or empty command\n");
 	}
+	return 0;
+}
+
+int GUIAction::checkforapp(std::string arg __unused)
+{
+	operation_start("Check for Recovery App");
+	if (!simulate) {
+		string sdkverstr = TWFunc::System_Property_Get("ro.build.version.sdk");
+		int sdkver = sdkverstr.empty() ? 0 : atoi(sdkverstr.c_str());
+		if (sdkver <= 13) {
+			LOGINFO("SDK version unavailable or too low for app check (%i)\n", sdkver);
+			DataManager::SetValue("tw_app_install_status", 1);
+			operation_end(0);
+			return 0;
+		}
+		if (PartitionManager.Mount_By_Path(PartitionManager.Get_Android_Root_Path(), false)) {
+			string base_path = PartitionManager.Get_Android_Root_Path();
+			if (TWFunc::Path_Exists(base_path + "/system"))
+				base_path += "/system";
+			string install_path = base_path + "/priv-app";
+			if (!TWFunc::Path_Exists(install_path))
+				install_path = base_path + "/app";
+			install_path += "/twrpapp";
+			if (TWFunc::Path_Exists(install_path)) {
+				LOGINFO("App found at '%s'\n", install_path.c_str());
+				DataManager::SetValue("tw_app_install_status", 2);
+				operation_end(0);
+				return 0;
+			}
+		}
+		if (PartitionManager.Mount_By_Path("/data", false)) {
+			const char parent_path[] = "/data/app";
+			const char app_prefix[] = "me.twrp.twrpapp-";
+			DIR* d = opendir(parent_path);
+			if (d) {
+				struct dirent* p;
+				while ((p = readdir(d))) {
+					if (p->d_type != DT_DIR || strncmp(p->d_name, app_prefix, sizeof(app_prefix) - 1) != 0)
+						continue;
+					LOGINFO("App found at '%s/%s'\n", parent_path, p->d_name);
+					closedir(d);
+					DataManager::SetValue("tw_app_install_status", 2);
+					operation_end(0);
+					return 0;
+				}
+				closedir(d);
+			}
+		} else {
+			LOGINFO("Data partition cannot be mounted during app check\n");
+			DataManager::SetValue("tw_app_install_status", 2);
+			operation_end(0);
+			return 0;
+		}
+	} else {
+		simulate_progress_bar();
+	}
+	LOGINFO("App not installed\n");
+	DataManager::SetValue("tw_app_install_status", 1);
+	operation_end(0);
+	return 0;
+}
+
+int GUIAction::installapp(std::string arg __unused)
+{
+	int op_status = 1;
+	operation_start("Install Recovery App");
+	if (simulate) {
+		simulate_progress_bar();
+		operation_end(0);
+		return 0;
+	}
+	const string apk_src = "/system/bin/me.twrp.twrpapp.apk";
+	if (!TWFunc::Path_Exists(apk_src)) {
+		LOGERR("installapp: '%s' not bundled in recovery ramdisk\n", apk_src.c_str());
+		operation_end(op_status);
+		return 0;
+	}
+	if (DataManager::GetIntValue("tw_mount_system_ro") > 0 || DataManager::GetIntValue("tw_app_install_system") == 0) {
+		if (PartitionManager.Mount_By_Path("/data", true)) {
+			string install_path = "/data/app";
+			const string context = "u:object_r:apk_data_file:s0";
+			if (!TWFunc::Path_Exists(install_path)) {
+				if (mkdir(install_path.c_str(), S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH) != 0 ||
+				    chown(install_path.c_str(), 1000, 1000) != 0 ||
+				    setfilecon(install_path.c_str(), context.c_str()) < 0) {
+					LOGERR("installapp: failed preparing '%s': %s\n", install_path.c_str(), strerror(errno));
+					operation_end(op_status);
+					return 0;
+				}
+			}
+			install_path += "/me.twrp.twrpapp-1";
+			if (!TWFunc::Path_Exists(install_path)) {
+				if (mkdir(install_path.c_str(), S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH) != 0 ||
+				    chown(install_path.c_str(), 1000, 1000) != 0 ||
+				    setfilecon(install_path.c_str(), context.c_str()) < 0) {
+					LOGERR("installapp: failed preparing '%s': %s\n", install_path.c_str(), strerror(errno));
+					operation_end(op_status);
+					return 0;
+				}
+			}
+			install_path += "/base.apk";
+			if (TWFunc::copy_file(apk_src, install_path, 0644) == 0 &&
+			    chown(install_path.c_str(), 1000, 1000) == 0 &&
+			    setfilecon(install_path.c_str(), context.c_str()) >= 0) {
+				sync();
+				op_status = 0;
+			} else {
+				LOGERR("installapp: failed copying '%s': %s\n", install_path.c_str(), strerror(errno));
+			}
+		}
+	} else {
+		if (PartitionManager.Mount_By_Path(PartitionManager.Get_Android_Root_Path(), true)) {
+			string base_path = PartitionManager.Get_Android_Root_Path();
+			if (TWFunc::Path_Exists(base_path + "/system"))
+				base_path += "/system";
+			string install_path = base_path + "/priv-app";
+			const string context = "u:object_r:system_file:s0";
+			if (!TWFunc::Path_Exists(install_path))
+				install_path = base_path + "/app";
+			if (TWFunc::Path_Exists(install_path)) {
+				install_path += "/twrpapp";
+				if (mkdir(install_path.c_str(), S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH) == 0 &&
+				    setfilecon(install_path.c_str(), context.c_str()) >= 0) {
+					install_path += "/me.twrp.twrpapp.apk";
+					if (TWFunc::copy_file(apk_src, install_path, 0644) == 0 &&
+					    setfilecon(install_path.c_str(), context.c_str()) >= 0) {
+						sync();
+						op_status = 0;
+					} else {
+						LOGERR("installapp: failed copying '%s': %s\n", install_path.c_str(), strerror(errno));
+					}
+				} else {
+					LOGERR("installapp: error making app directory '%s': %s\n", install_path.c_str(), strerror(errno));
+				}
+			}
+			PartitionManager.UnMount_By_Path(PartitionManager.Get_Android_Root_Path(), true);
+		}
+	}
+	operation_end(op_status);
+	return 0;
+}
+
+int GUIAction::patchavb(std::string arg)
+{
+	int op_status = 1;
+	operation_start("Patch AVB Footer");
+	if (simulate) {
+		simulate_progress_bar();
+		operation_end(0);
+		return 0;
+	}
+	if (arg.empty()) {
+		LOGERR("patchavb: empty target image or block path\n");
+	} else {
+		int rc = PBFunc::patchAVB(arg.c_str());
+		if (rc == 0) {
+			gui_print("PBRP AVB footer patched (AVBf -> AVBe): %s\n", arg.c_str());
+			op_status = 0;
+		} else if (rc == 1) {
+			gui_print("PBRP AVB footer magic not found: %s\n", arg.c_str());
+			op_status = 0;
+		} else {
+			LOGERR("patchavb: failed patching '%s'\n", arg.c_str());
+		}
+	}
+	operation_end(op_status);
 	return 0;
 }
 

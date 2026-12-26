@@ -668,6 +668,9 @@ protected:
 	int change_terminal(std::string arg);
 	int change_codename(std::string arg);
 	int getprop(std::string arg);
+	int checkforapp(std::string arg);
+	int installapp(std::string arg);
+	int patchavb(std::string arg);
 
 	int simulate;
 };

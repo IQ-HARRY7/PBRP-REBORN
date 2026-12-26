@@ -90,3 +90,64 @@ Per `PBRP_REBORN_EXECUTION_DIRECTIVE.md`, every meaningful modification, port, e
   - Prebuilt `vendor_utils/PBRP/tools/*.zip` archives and `updater/awk` remain excluded pending license/checksum audit.
 - **Validation**: `python3 scripts/validate_pbrp.py` (static-only; zero compiler invocations) — see final commit output.
 - **Related commit**: `962adaf` (manifest/ci/docs), `f30e732` (vendor/patches promotion), `3fd2169` (full integrated `bootable/recovery/` — 1,977 tracked files).
+
+---
+
+## 2026-12-26 — Entry 004: Corrective Manifest-Native `repo` Integration, Real Sync Validation, Missing PBRP Ports & Audits
+
+- **Branch**: `fix/manifest-native-source-integration` (branched from `android-16.0` @ `0684c59295cbc7fff0cac7dc6c79d247ed23fff2`).
+- **Correction of earlier claim**: Entry 003 overstated completion while still relying on a manual post-sync `rm -rf`/`cp -a` overlay script, retaining stale duplicate manifest XML files, leaving `checkforapp`/`installapp` unregistered, leaving `PBFunc::patchAVB` uncalled, omitting `PB_RUN_SURVIVAL_BACKUP` checks in `partition.cpp`, omitting `vendor/pb/build/{envsetup.sh,fingerprint.mk,tasks/cookies.mk}` and `vendor/utils/scripts/tools_updater.py`, marking unresolved TTF fonts as `"Compliant"`, and lacking the full reconciliation/dependency/UI/build-graph/sync-validation audit deliverables. This entry records the exact source-level corrections.
+- **Component & exact files changed**:
+  1. **Native first-class `repo` project & single manifest source of truth**:
+     - `manifest/pbrp.xml`: declared `<remote name="pbrp" fetch="https://github.com/IQ-HARRY7"/>`, exact `<remove-project name="bootable/Recovery" path="bootable/recovery"/>` plus Xiaomi reference device removals, and `<project name="PBRP-REBORN" path="pbrp-reborn" remote="pbrp" revision="android-16.0">` with directory `<linkfile>`s for `bootable/recovery`, `vendor/pb`, and `vendor/utils`.
+     - Removed redundant unused duplicate files: `manifest/default.xml`, `manifest/twrp-default.xml`, `manifest/fox.xml`, `manifest/remove-minimal.xml`. Updated `manifest/README.md`.
+     - `scripts/pbrp_sync.sh`: removed `install_tree()`, all `rm -rf`/`cp -a`/ad-hoc `ln -s` tree replacements; added non-empty unrelated directory guard, enforced `EXPECTED_FOX_MANIFEST_SHA` (`57c0eb5f6bba9474940d4009cb54388af89ad716`), added `--project-only` low-storage mode, fixed `-j[0-9]*` flag parsing, fixed `--project-only` pinned manifest generation (avoids `repo manifest -r` crashing on the 412 unsynced upstream projects while still running full `repo manifest -r` in full-sync mode), and emitted `pbrp_sync_report.json`.
+  2. **Missing PBRP recovery ports fixed in `bootable/recovery/`**:
+     - `gui/objects.hpp` & `gui/action.cpp`: ported `checkforapp` (caller-thread), `installapp` (threaded; checks `/system/bin/me.twrp.twrpapp.apk` and fixes legacy PBRP 14.0 missing-argument `LOGERR` format bug), and `patchavb` (threaded; wires Heart of PBRP `PBFunc::patchAVB(arg.c_str())` to a real callable action).
+     - `partition.cpp`: updated `Restore()`, `Backup_Image()`, and `Backup_Dump_Image()` quiet-log guards to check both `FOX_RUN_SURVIVAL_BACKUP` and `PB_RUN_SURVIVAL_BACKUP`.
+     - `data.cpp`: initialized `PB_RUN_SURVIVAL_BACKUP`, `pb_verify_incremental_ota_signature`, `pb_enable_dmesg_logging`, and `pb_enable_logging`.
+  3. **`vendor/pb/` & `vendor/utils/` completion**:
+     - Added `vendor/pb/build/tasks/cookies.mk` (fixed legacy empty `$(shell md5sum)` bug), `vendor/pb/build/fingerprint.mk`, and `vendor/pb/build/envsetup.sh` (`breakfast`, `pushboot`). Wired `vendor/pb/vendorsetup.sh` to source `build/envsetup.sh` and alias `twrppick` to `vendor/twrp/build/tools/repopick.py`.
+     - Added `vendor/utils/scripts/tools_updater.py` (dry-run by default, SHA-256 + license gate, no secrets or auto-push) and `vendor/utils/README.md` documenting retired/isolated legacy files (`PBRP/tools/*.zip`, `updater/awk`, `build.sh`, `pb_deploy.sh`, `telegram.py`, `update_tools.sh`, `tools_updater.yml`).
+  4. **Hardened static-only validator & CI**:
+     - `scripts/validate_pbrp.py`: checks native `<project>`/`<remove-project>`/`<linkfile>` manifest structure, absence of manual overlay patterns in `pbrp_sync.sh`, end-to-end resolution of ALL XML `<action>` and `tw_action`/`tw_action2` targets, `PBFunc::patchAVB` runtime caller, `vendor/pb` + `vendor/utils` additions, zero hardcoded `/root/` paths or credential tokens, dry-run `tools_updater.py`, all 10 `PBRP_REBORN_*.md` deliverables, and explicit `UNRESOLVED` license markers. Local compilation strictly disabled.
+     - `.github/workflows/validate.yml`: added `fix/**` branch push trigger.
+  5. **Complete audit & evidence deliverables (all 10 root Markdown files)**:
+     - Added `PBRP_REBORN_SOURCE_RECONCILIATION.md` (all 2,011 PBRP 14.0 paths + 81 REBORN-only paths; 0 unclassified).
+     - Added `PBRP_REBORN_DEPENDENCY_MATRIX.md` (all 30 `pbrp-default.xml` entries + 8 `fox_16.0` deps).
+     - Added `PBRP_REBORN_UI_FEATURE_MATRIX.md` (all 99 pages, 66 actions, 0 missing).
+     - Added `PBRP_REBORN_BUILD_GRAPH_AUDIT.md` (all 43 `vendor_pb` files, 34 `vendor_utils` files, 126 `PB_*` mappings).
+     - Added `PBRP_REBORN_SYNC_VALIDATION.md` (isolated `--project-only` `repo sync` smoke-test evidence: exit `0`, 413 projects validated, symlinks verified, idempotent second sync exit `0`, `73M` workspace).
+     - Corrected `PBRP_REBORN_LICENSE_AUDIT.md` (TTF fonts & prebuilt APK/7za marked `UNRESOLVED`; root GPL-3.0 does not flatten per-file Apache-2.0/BSD licenses).
+     - Updated `PBRP_REBORN_ARCHITECTURE.md`, `PBRP_REBORN_SOURCE_SETUP.md`, `PBRP_REBORN_STATUS.md`, and `README.md`.
+- **Validation**:
+  - `scripts/pbrp_sync.sh --path <scratch>/repo-smoke-test --project-only -j2` → `SYNC_EXIT=0`, `SECOND_SYNC_EXIT=0`, `repo list pbrp-reborn` = `pbrp-reborn : PBRP-REBORN`, all 3 symlinks verified.
+  - `PBRP_AUDIT_DIR=<audit> python3 scripts/validate_pbrp.py` → `Passed: 68 | Warnings: 0 | Errors: 0` (static-only; includes `patches/build_make/0001-pbrp-build-hooks.patch` `git apply --check`).
+  - `./scripts/pbrp_sync.sh --verify-only` → exit `0` (`git`, `repo`, `python3`, `patch`, `bash` all `[OK]`).
+  - Local compilation: **not performed** (strictly prohibited).
+- **Related commit**: `7236627` (manifest/sync), `c8cde7a` (recovery ports), `c8e10b2` (vendor/pb & vendor/utils), `e3604aa` (CI & 10 audit deliverables) on `fix/manifest-native-source-integration`.
+
+---
+
+## 2026-12-26 — Entry 005: Build-Graph Proof, Dead-Checkbox Wiring, Full 413-Project Shallow Sync & Corrective-Commit Verification
+
+- **Branch**: `fix/manifest-native-source-integration` (keeps `android-16.0` @ `0684c59` untouched; PR to follow).
+- **Build-graph & vendor defects found & fixed** (commit `069fb30`):
+  - `patches/build_make/0001-pbrp-build-hooks.patch` & `vendor/pb/build/envsetup.sh`: fixed `build/make/envsetup.sh:1170` (`vendor/twrp/build/envsetup.sh`) silently clobbering PBRP's `breakfast()`/`pushboot()`; preserved `CUSTOM_DEVICES_ONLY`, `vendorsetup.sh` scan, `bib=breakfast`, and `userdebug` default. Verified `git apply --check` clean against live `OrangeFox/build/make` (`2709bd0baf0b2ae2299b5f5654bf5e1b46a26370`).
+  - `vendor/pb/config/BoardConfigPb.mk`, `BoardConfigSoong.mk`, `pbrp_soong_config.mk`: dropped duplicate `vendor/twrp/config/BoardConfig{Kernel,Soong}.mk` includes (which reset `SOONG_CONFIG_twrpVarsPlugin :=`) and dead `pbVarsPlugin` namespace; routed all 10 `PB_EXPORT_TO_SOONG` vars through `pbrp_soong_config.mk` into `twrpVarsPlugin`.
+  - `vendor/pb/Android.mk`: removed `LOCAL_POST_INSTALL_CMD` mutating tracked `dummy/Android.bp`.
+  - `vendor/pb/build/tasks/cookies.mk`: guarded empty `PB_ROM_VERSION` (`$(TARGET_DEVICE)` fallback) and missing `INTERNAL_OTA_PACKAGE_TARGET`.
+  - `vendor/utils/build/tasks/pbrp.mk`: selected `magiskboot` by `TARGET_ARCH` (`PB_MAGISKBOOT_ARCH`), added conditional `keycheck` prerequisite, and dropped excluded `updater/awk` copy line.
+  - `vendor/utils/keycheck/Android.mk`: removed contradictory static-binary flag `-Wl,-dynamic-linker,/sbin/linker64`.
+- **Recovery runtime & UI defects found & fixed** (commit `15b6ead`):
+  - `bootable/recovery/gui/libfoxui_defaults.go`: added `gui/pages.cpp` fallback for `TW_THEME_VERSION` (`3`) so `{themeversion}` no longer resolves to `0`.
+  - `bootable/recovery/orangefox.cpp`, `partitionmanager.cpp`, `twrp-functions.cpp`, `data.cpp`, `gui/action.cpp`: wired previously dead UI checkboxes `pb_verify_incremental_ota_signature`, `pb_include_system_survival` (`PB_DO_SYSTEM_ON_OTA`), `pb_reboot_dont_disable_stock_recovery`, `PB_ADVANCED_STOCK_REPLACE`, and `pb_include_logs_after_flash` (inside `flash_zip()` without nested `operation_start`/`operation_end`). Replaced unused string-ID keys `pb_enable_dmesg_logging`/`pb_enable_logging` in `data.cpp`.
+  - `bootable/recovery/gui/action.cpp` (`queuezip`), `gui/theme/portrait_hdpi/extras.xml`, `gui/theme/common/languages/en.xml`: guarded missing `/sdcard/PBRP/tools/*.zip` archives with a clear warning and marked all 11 external tool confirmations `(not bundled)`.
+- **Audits, validation & full upstream sync evidence** (commit `6dff57e` + this doc commit):
+  - `scripts/validate_pbrp.py`: expanded to 82 static-only checks (0 warnings, 0 errors); CI run `51952163276` on `6dff57e` passed in 11s.
+  - Exact corrective-commit project-only sync (`7d16bc7a3d17b2eb5821cdea94615ed284b2632c`): `SYNC1_RC=0`, `SYNC2_RC=0`, all 3 linkfiles valid inside workspace, pinned manifest records `7d16bc7`, `74M`.
+  - Live `git ls-remote`: `413/413` composed-manifest projects reachable (`0` failures).
+  - Full shallow 413-project upstream sync (`--depth=1 -c -j3 --no-clone-bundle --no-tags --force-sync`): `SYNC_RC=0`, `PIN_RC=0`, `32m04s`, `81G` (`74G` free), `413/413` pinned to 40-char SHAs, `0` missing dirs, `0` HEAD mismatches, `13/13` linkfiles valid, `31/31` required deps present, `build/make` patch `git apply --check` OK inside synced workspace.
+  - Synced-workspace package scan: `14/20` standalone modules found + `lsof` via `external/toybox/Android.bp:336`; `5` (`htop`, `mount.exfat`, `openvpn`, `powertop`, `vim`) absent in minimal manifest (inherited verbatim from `vendor/twrp/config/packages.mk`, covered by `ALLOW_MISSING_DEPENDENCIES=true`). `system/extras/libfscrypt/Android.bp` verified `recovery_available: true`.
+  - Local compilation: **not performed** (strictly prohibited).
+- **Related commits**: `069fb30`, `15b6ead`, `6dff57e` (plus final doc commit) on `fix/manifest-native-source-integration`.

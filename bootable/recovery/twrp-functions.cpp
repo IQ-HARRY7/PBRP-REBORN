@@ -2141,12 +2141,14 @@ std::string TWFunc::to_string(unsigned long value)
 
 void TWFunc::Disable_Stock_Recovery_Replace_Func(void)
 {
-     if (DataManager::GetIntValue(FOX_DONT_REPLACE_STOCK) == 1)
+     if (DataManager::GetIntValue(FOX_DONT_REPLACE_STOCK) == 1 ||
+         DataManager::GetIntValue("pb_reboot_dont_disable_stock_recovery") == 1)
       	return;
 
      usleep(128);
-     if ((DataManager::GetIntValue(FOX_ADVANCED_STOCK_REPLACE) == 1) 
-      ||  (Fox_Force_Deactivate_Process == 1))
+     if ((DataManager::GetIntValue(FOX_ADVANCED_STOCK_REPLACE) == 1)
+      || (DataManager::GetIntValue(PB_ADVANCED_STOCK_REPLACE) == 1)
+      || (Fox_Force_Deactivate_Process == 1))
 	{
       	  bool we_mounted = false;
       	  bool we_mounted_sys = false;
@@ -4154,7 +4156,8 @@ void TWFunc::PrepareToFinish(void)
   // restore the stock recovery ?
   #ifndef FOX_VANILLA_BUILD
   if (
-     (DataManager::GetIntValue(FOX_DONT_REPLACE_STOCK) == 1)
+     (DataManager::GetIntValue(FOX_DONT_REPLACE_STOCK) == 1 ||
+      DataManager::GetIntValue("pb_reboot_dont_disable_stock_recovery") == 1)
   && (PartitionManager.Mount_By_Path(PartitionManager.Get_Android_Root_Path(), false))
      )
     {
@@ -4464,7 +4467,8 @@ std::string zipname = FFiles_dir + "/OF_avb20/OF_avb20.zip";
 int res=0, wipe_cache=0;
 std::string magiskboot = TWFunc::Get_MagiskBoot();
 
-  if (DataManager::GetIntValue(FOX_ADVANCED_STOCK_REPLACE) != 1) {
+  if (DataManager::GetIntValue(FOX_ADVANCED_STOCK_REPLACE) != 1 &&
+      DataManager::GetIntValue(PB_ADVANCED_STOCK_REPLACE) != 1) {
         gui_print("- NOTE: you have disabled the stock recovery deactivation feature.\n- Your ROM's recovery will now probably overwrite OrangeFox!\n");
   	return;
   }

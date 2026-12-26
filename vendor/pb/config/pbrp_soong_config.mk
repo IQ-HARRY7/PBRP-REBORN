@@ -15,10 +15,7 @@
 
 # Export PBRP-specific flags used by Soong modules into twrpVarsPlugin too
 # (only names not already exported by orangefox_soong_config.mk).
+-include vendor/pb/config/BoardConfigSoong.mk
 ifneq ($(filter twrpVarsPlugin,$(SOONG_CONFIG_NAMESPACES)),)
-$(call add_soong_config_var,twrpVarsPlugin,\
-    PB_BUILD_TYPE \
-    PB_LANDSCAPE_MODE \
-    PB_TORCH_PATH \
-    PB_TORCH_MAX_BRIGHTNESS)
+$(call add_soong_config_var,twrpVarsPlugin,$(PB_EXPORT_TO_SOONG))
 endif

@@ -20,12 +20,15 @@
 
 # PBRP BoardConfig wrapper for Android 16+ (OrangeFox fox_16.0 foundation)
 #
-# Keeps vendor/twrp unmodified while layering PBRP's compatibility bridge,
-# Soong configuration, and recovery SELinux policy.
+# Note: build/make/core/config.mk unconditionally includes
+# vendor/twrp/config/BoardConfigTWRP.mk (which includes BoardConfigKernel.mk
+# and BoardConfigSoong.mk and creates/resets twrpVarsPlugin) AFTER the device
+# BoardConfig. Do NOT re-include vendor/twrp/config/BoardConfig*.mk here, or
+# twrpVarsPlugin will be reset on the second inclusion.
+# PBRP Soong exports are injected after BoardConfigTWRP.mk by
+# vendor/pb/config/pbrp_soong_config.mk (via patches/build_make/0001-pbrp-build-hooks.patch).
 
 -include vendor/pb/config/pbrp_vars_compat.mk
-include vendor/twrp/config/BoardConfigKernel.mk
-include vendor/pb/config/BoardConfigSoong.mk
 include vendor/pb/sepolicy/sepolicy.mk
 
 ifeq ($(BOARD_USES_RECOVERY_AS_BOOT),true)

@@ -2,7 +2,7 @@ name: Static Validate PBRP REBORN
 
 on:
   push:
-    branches: ["main", "master", "android-16.0"]
+    branches: ["main", "master", "android-16.0", "fix/**"]
   pull_request:
 
 jobs:
@@ -12,5 +12,5 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Run static-only PBRP validation suite (no build)
+      - name: Run hardened static-only PBRP validation suite (no build)
         run: python3 scripts/validate_pbrp.py

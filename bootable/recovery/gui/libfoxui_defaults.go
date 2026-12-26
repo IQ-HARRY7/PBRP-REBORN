@@ -73,7 +73,25 @@ func copyThemeResources(ctx android.BaseContext, dirs []string, files []string) 
 	version := "0"
 	for _, line := range strings.Split(string(data), "\n") {
 		if strings.Contains(line, "TW_THEME_VERSION") {
-			version = strings.Split(line, " ")[2]
+			fields := strings.Fields(line)
+			if len(fields) >= 3 {
+				version = fields[2]
+				break
+			}
+		}
+	}
+	// OrangeFox fox_16.0 defines TW_THEME_VERSION in gui/pages.cpp rather than variables.h.
+	if version == "0" {
+		if pagesData, pagesErr := ioutil.ReadFile(recoveryDir + "gui/pages.cpp"); pagesErr == nil {
+			for _, line := range strings.Split(string(pagesData), "\n") {
+				if strings.HasPrefix(strings.TrimSpace(line), "#define TW_THEME_VERSION") {
+					fields := strings.Fields(line)
+					if len(fields) >= 3 {
+						version = fields[2]
+						break
+					}
+				}
+			}
 		}
 	}
 
