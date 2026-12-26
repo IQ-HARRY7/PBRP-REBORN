@@ -36,3 +36,9 @@ python3 scripts/validate_pbrp.py
 ## Licensing
 
 Each component keeps its own original license (Apache-2.0, GPL-3.0-or-later, BSD); see [LICENSE](LICENSE), [NOTICE](NOTICE), and [PBRP_REBORN_LICENSE_AUDIT.md](PBRP_REBORN_LICENSE_AUDIT.md) (including items marked `UNRESOLVED`).
+
+## Copyright 
+some OrangeFox Source code is used to build this. the OrangeFox licence & Copyright headers are preserved. All credits goes to Pitch Black recovery project & OrangeFox recovery project.
+
+## AI Assisted development 
+Agentic AI is used to build this. (Antigravity)
