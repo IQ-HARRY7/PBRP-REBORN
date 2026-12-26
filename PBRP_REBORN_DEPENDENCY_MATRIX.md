@@ -49,3 +49,13 @@ Compares every project in `PitchBlackRecoveryProject/manifest_pb` (`android-14.0
 | `external/jsoncpp` | `aosp:platform/external/jsoncpp@android-16.0.0_r1` | Retained in AOSP 16 | Required by `fox_fifo` RPC parser (`LOCAL_STATIC_LIBRARIES += libjsoncpp`). |
 | `external/se_omapi` | `OrangeFox:external/se_omapi@fox_16.0` | Retained in fox_16.0 | Required when `TW_INCLUDE_OMAPI=true`. |
 | `device/xiaomi/mondrian & sm84xx-common` | `OrangeFox:device/mondrian & sm84xx-common` | Removed by `manifest/pbrp.xml` | Xiaomi reference device trees excluded from generic default sync. |
+
+## Live Upstream Reachability Check (All 413 Composed Manifest Projects)
+
+Executed live `git ls-remote --exit-code` across all 413 projects in the composed `OrangeFox/Manifest` (`fox_16.0` @ `57c0eb5f...`) + `manifest/pbrp.xml` manifest:
+
+- **Checked**: `413` | **Reachable (`exit 0`)**: **`413`** | **Failed**: **`0`**
+- By remote: `aosp`: `366`, `OrangeFox`: `39`, `LineageOS`: `5`, `TeamWin`: `1`, `github`: `1`, `pbrp`: `1`
+- Duplicate project paths: `0`
+- Removed projects (`bootable/Recovery`, `device/mondrian`, `device/sm84xx-common`): confirmed absent from composed manifest
+- **Distinction**: `git ls-remote` confirms repository & revision reachability only — **not** full repository checkout. See [PBRP_REBORN_SYNC_VALIDATION.md](PBRP_REBORN_SYNC_VALIDATION.md) for actual checkout/sync validation results.

@@ -37,7 +37,7 @@ This runs:
 2. Copies `manifest/pbrp.xml` to `.repo/local_manifests/pbrp.xml` and checks for zero duplicate project paths or `<linkfile>` collisions.
 3. Runs `repo sync -c -j4 --no-clone-bundle --no-tags`.
 4. Verifies `pbrp-reborn` Git checkout, remote URL, and all three `repo`-managed directory symlinks (`bootable/recovery`, `vendor/pb`, `vendor/utils`).
-5. Applies `patches/build_make/0001-pbrp-build-hooks.patch` to `build/make`.
+5. Applies `patches/build_make/0001-pbrp-build-hooks.patch` to `build/make` (hooks `vendor/pb/config/pbrp_soong_config.mk` into `core/config.mk` after `BoardConfigTWRP.mk`, re-sources `vendor/pb/build/envsetup.sh` after `vendor/twrp/build/envsetup.sh`, and mirrors `PB_BUILD_DEVICE -> FOX_BUILD_DEVICE`).
 6. Saves `repo manifest -r` to `~/pbrp-16/pbrp_pinned_manifest.xml` and writes `~/pbrp-16/pbrp_sync_report.json`.
 
 ## 3. Updating PBRP Later
@@ -49,4 +49,12 @@ repo sync -c --no-clone-bundle --no-tags pbrp-reborn
 
 ## 4. Adding a Device Tree (For Future Builds on an x86_64 Host)
 
-Place your Android 16-compatible device tree in `~/pbrp-16/.repo/local_manifests/<device>.xml` and run `repo sync`. Include `vendor/pb/config/BoardConfigPb.mk` from `BoardConfig.mk` and inherit `vendor/pb/config/common.mk` in `pb_<device>.mk`. Configure PBRP flags with `PB_*` while keeping existing `TW_*` variables unchanged.
+Place your Android 16-compatible device tree in `~/pbrp-16/.repo/local_manifests/<device>.xml` and run `repo sync`. Include `vendor/pb/config/BoardConfigPb.mk` from `BoardConfig.mk` (do **not** manually re-include `vendor/twrp/config/BoardConfig{Kernel,Soong}.mk`, as `build/make/core/config.mk` already includes `BoardConfigTWRP.mk` afterward) and inherit `vendor/pb/config/common.mk` in `pb_<device>.mk`. Configure PBRP flags with `PB_*` while keeping existing `TW_*` variables unchanged.
+
+## 5. Build Commands (x86_64 Host Only — Do Not Run on ARM64)
+
+```bash
+source build/envsetup.sh
+breakfast <device> userdebug   # selects pb_<device>-bp2a-userdebug (fallback twrp_<device>-bp2a-userdebug)
+mka pbrp                       # builds recovery/vendor_boot/init_boot image + PBRP-*.zip
+```

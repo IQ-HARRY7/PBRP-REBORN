@@ -20,5 +20,6 @@ Each component in this repository retains its **own original license and copyrig
 ## Excluded / Isolated Items (Not Redistributed in Git)
 
 - `vendor_utils/PBRP/tools/*.zip` (12 archives: `alloverlays.zip`, `appdel.zip`, `enablehal3.zip`, `fpscan.zip`, `magisk.zip`, `magiskmanagerrecovery.zip`, `magiskmanagerrecoverycli.zip`, `mtp.zip`, `noverity.zip`, `overlays.zip`, `rmpass.zip`, `unrootmagisk.zip`) — **UNRESOLVED / ISOLATED** (excluded from Git; `scripts/tools_updater.py` enforces pinned SHA-256 and resolved license before any download).
-- `vendor_utils/updater/awk` (1.1 MB prebuilt binary) — **EXCLUDED** (not used by `updater/update-binary`; source/license unbundled upstream).
+- `vendor_utils/updater/awk` (1.1 MB prebuilt binary) — **EXCLUDED** (not used by `updater/update-binary`; copy line also removed from `vendor/utils/build/tasks/pbrp.mk`; source/license unbundled upstream).
 - `vendor_pb/build/tools/{Darwin,Linux}/vdexExtractor` and `smali/{baksmali,smali}.jar` — **EXCLUDED** (unneeded for recovery builds; licensing/source not audited here).
+- `vendor/utils/pb_devices.json` — intentionally initialized to `{}` (no upstream maintainer personal roster redistributed; `PB_OFFICIAL=true` fails closed offline unless device is added).

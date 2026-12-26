@@ -2109,7 +2109,7 @@ Zero unclassified entries (`missing-port` count: 0).
 | `otautil/verifier.cpp` | `83ad7082b1cf` | `aosp16-moved` | Moved from install/ to otautil/ in Android 16 / fox_16.0 |
 | `pb_compat.hpp` | `5bd06bed0314` | `pbrp-added` | Added by PBRP REBORN (Heart of PBRP header, compat constants, preserved notices) |
 | `pbfun.hpp` | `4cb9b3493880` | `pbrp-added` | Added by PBRP REBORN (Heart of PBRP header, compat constants, preserved notices) |
-| `pbrp_branding.mk` | `fb6a56947b79` | `fox-aosp16-foundation` | Retained verbatim from OrangeFox fox_16.0 / AOSP 16 baseline |
+| `pbrp_branding.mk` | `fb6a56947b79` | `pbrp-added` | Added by PBRP REBORN (PB_* branding & CFLAGS layer included from `orangefox.mk`) |
 | `prebuilt/7za` | `7a3c4a5548ed` | `fox-prebuilt` | Retained from OrangeFox fox_16.0 prebuilt/Android.mk |
 | `prebuilt/me.twrp.twrpapp.apk` | `cb19986fa565` | `twrp-prebuilt` | Required by ported GUIAction::installapp (/system/bin/me.twrp.twrpapp.apk) |
 | `prebuilt/privapp-permissions-twrpapp.xml` | `9b294c2917e2` | `twrp-prebuilt` | Required by ported GUIAction::installapp (/system/bin/me.twrp.twrpapp.apk) |
@@ -2121,3 +2121,15 @@ Zero unclassified entries (`missing-port` count: 0).
 | `tests/testdata/recovery_tail` | `7fe2c6ce84f4` | `fox-aosp16-foundation` | Retained verbatim from OrangeFox fox_16.0 / AOSP 16 baseline |
 | `tests/testdata/ziptest_fake-update.zip` | `6976bf155b3b` | `fox-aosp16-foundation` | Retained verbatim from OrangeFox fox_16.0 / AOSP 16 baseline |
 | `tools/image_generator/draw-progress.sh` | `7462c4e19900` | `fox-aosp16-foundation` | Retained verbatim from OrangeFox fox_16.0 / AOSP 16 baseline |
+
+## Addendum — Entry 005 Additional `ported-and-modified` Files
+
+The following files received targeted runtime/build-readiness fixes on `fix/manifest-native-source-integration` after initial Table 1 generation (so their classification is now `ported-and-modified`, not `replaced-upstream`):
+
+- `orangefox.cpp` — honors `pb_verify_incremental_ota_signature` alongside `fox_verify_incremental_ota_signature`.
+- `partitionmanager.cpp` — honors `PB_DO_SYSTEM_ON_OTA` alongside `FOX_DO_SYSTEM_ON_OTA`.
+- `twrp-functions.cpp` — honors `pb_reboot_dont_disable_stock_recovery` and `PB_ADVANCED_STOCK_REPLACE`.
+- `gui/action.cpp` — honors `pb_include_logs_after_flash` in `flash_zip()` and refuses missing `/sdcard/PBRP/tools/*` archives cleanly in `queuezip()`.
+- `gui/libfoxui_defaults.go` — falls back to `gui/pages.cpp` for `TW_THEME_VERSION` (`3`) so `{themeversion}` no longer resolves to `0`.
+- `gui/theme/portrait_hdpi/extras.xml` & `gui/theme/common/languages/en.xml` — marks external tool ZIPs as `(not bundled)` instead of advertising unavailable tools as pre-bundled.
+- `data.cpp` — replaced unused string-ID keys `pb_enable_dmesg_logging` / `pb_enable_logging` with `PB_DO_SYSTEM_ON_OTA` and `pb_reboot_dont_disable_stock_recovery`.
