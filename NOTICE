@@ -1,0 +1,59 @@
+PBRP REBORN — Third-Party Notices and Attribution
+=================================================
+
+This project integrates PitchBlack Recovery Project (PBRP) Android 16+
+modernization layers on top of the OrangeFox Recovery fox_16.0 foundation,
+which in turn builds upon TeamWin Recovery Project (TWRP) and the Android
+Open Source Project (AOSP).
+
+Each upstream component retains its original copyright notices and license:
+
+1. Android Open Source Project (AOSP) — android-16.0.0_r1
+   License: Apache License 2.0 (unless otherwise noted per project)
+   Source:  https://android.googlesource.com
+
+2. TeamWin Recovery Project (TWRP)
+   Copyright (C) 2012-2026 TeamWin / Dees_Troy / bigbiff
+   License: Apache License 2.0 / GPLv3 (per-file headers preserved)
+   Source:  https://github.com/TeamWin
+
+3. OrangeFox Recovery Project — fox_16.0 foundation
+   Copyright (C) 2018-2026 The OrangeFox Recovery Project
+   License: GNU General Public License v3.0 or later (recovery extensions,
+            orangefox.mk, FoxUiEngine, fox_fifo, vendor/recovery) and
+            Apache License 2.0 where inherited from AOSP/TWRP.
+   Source:  https://gitlab.com/OrangeFox/Manifest (branch: fox_16.0)
+            https://gitlab.com/OrangeFox/bootable/Recovery (branch: fox_16.0)
+            https://gitlab.com/OrangeFox/vendor/recovery (branch: main)
+            https://gitlab.com/OrangeFox/vendor/twrp (branch: fox_16.0)
+            https://gitlab.com/OrangeFox/build/make (branch: fox_16.0)
+
+4. PitchBlack Recovery Project (PBRP) — android-14.0 reference baseline
+   Copyright (C) 2018-2026 PitchBlack Recovery Project
+   License: Apache License 2.0 (android_bootable_recovery)
+            GNU General Public License v3.0 (vendor_pb, vendor_utils)
+   Source:  https://github.com/PitchBlackRecoveryProject/manifest_pb
+            https://github.com/PitchBlackRecoveryProject/android_bootable_recovery
+            https://github.com/PitchBlackRecoveryProject/vendor_pb
+            https://github.com/PitchBlackRecoveryProject/vendor_utils
+
+5. keycheck utility (pbrp/vendor_utils/keycheck)
+   Copyright (C) 2010 The Android Open Source Project
+   Copyright (C) 2015-2016 The CyanogenMod Project
+   License: Apache License 2.0 / BSD (see pbrp/vendor_utils/keycheck/NOTICE)
+
+6. Fonts (pbrp/recovery_layer/gui/theme/common/fonts)
+   See pbrp/recovery_layer/gui/theme/common/fonts/OFL.txt
+   (SIL Open Font License 1.1).
+
+7. Combined work license
+   Because this integration combines Apache-2.0 and GPL-3.0-or-later
+   components, redistribution of the combined work is governed by the
+   GNU General Public License v3.0 (see LICENSE), while all original
+   Apache-2.0, BSD, and OFL notices remain intact.
+
+8. Isolated third-party flashable tool archives
+   Legacy prebuilt tool zips from PBRP vendor_utils (PBRP/tools/*.zip) are
+   NOT redistributed directly in this repository pending per-archive license
+   and binary verification. See docs/06_licensing_and_attribution.md and
+   pbrp/vendor_utils/scripts/fetch_pbrp_tools.sh.

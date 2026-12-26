@@ -1,0 +1,36 @@
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+*.swp
+*~
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Build outputs
+out/
+BUILDS/
+*.img
+*.cpio
+*.zip
+!pbrp/vendor_utils/pb_tools.json
+
+# Host test binaries
+tests/test_pbfun
+pbrp/vendor_utils/keycheck/keycheck
+
+# Local repo / upstream audit checkouts
+.repo/
+.upstream/
+pb_devices.cache.json
+
+# Secrets / credentials
+*.pk8
+*.pem
+*.keystore
+*.jks
+.env
