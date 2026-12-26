@@ -236,6 +236,19 @@ python3 scripts/validate_pbrp.py
 - [PBRP_REBORN_SYNC_VALIDATION.md](PBRP_REBORN_SYNC_VALIDATION.md) — Recorded `repo sync` test evidence
 - [PBRP_REBORN_LICENSE_AUDIT.md](PBRP_REBORN_LICENSE_AUDIT.md) — Per-component license status (incl. `UNRESOLVED` items)
 
-## Licensing
+## Copyright, Attribution & Licensing
 
-Each component retains its original license (Apache-2.0, GPL-3.0-or-later, BSD). See [LICENSE](LICENSE), [NOTICE](NOTICE), and [PBRP_REBORN_LICENSE_AUDIT.md](PBRP_REBORN_LICENSE_AUDIT.md).
+Each upstream component retains its own original copyright notices and license — the root GPL-3.0 [LICENSE](LICENSE) does not replace or relicense individual Apache-2.0, BSD, or third-party files:
+
+- **PitchBlack Recovery Project (PBRP)** — Copyright (C) 2018–2026 PitchBlack Recovery Project (`android-14.0` reference: Apache-2.0 / GPL-3.0)
+- **OrangeFox Recovery Project** — Copyright (C) 2018–2026 The OrangeFox Recovery Project (`fox_16.0` foundation: GPL-3.0-or-later / Apache-2.0)
+- **TeamWin Recovery Project (TWRP)** — Copyright (C) 2012–2026 TeamWin / Dees_Troy / bigbiff (Apache-2.0 / GPL-3.0)
+- **Android Open Source Project (AOSP)** — `android-16.0.0_r1` (Apache-2.0)
+- **CyanogenMod (`keycheck`)** — Copyright (C) 2010 AOSP, 2015–2016 The CyanogenMod Project (BSD / Apache-2.0)
+- **PBRP REBORN integration layer & documentation** — Copyright (C) 2026 PBRP REBORN Contributors
+
+See [LICENSE](LICENSE), [NOTICE](NOTICE), and [PBRP_REBORN_LICENSE_AUDIT.md](PBRP_REBORN_LICENSE_AUDIT.md) (including items marked `UNRESOLVED` pending verification before redistribution).
+
+## AI-Assisted Development Notice
+
+Portions of this Android 16+ integration — including manifest modernization, C++ porting, build-graph and UI cross-reference auditing, static validation scripts, and documentation — were developed with **AI assistance** under project direction. All AI-assisted changes remain subject to human code review, full `x86_64` compilation, runtime testing, device validation, and final license verification before release.

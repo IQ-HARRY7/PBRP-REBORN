@@ -171,3 +171,10 @@ Per `PBRP_REBORN_EXECUTION_DIRECTIVE.md`, every meaningful modification, port, e
   - Trimmed redundant boilerplate in `PBRP_REBORN_SOURCE_SETUP.md` and updated `PBRP_REBORN_STATUS.md` and `PBRP_REBORN_UI_FEATURE_MATRIX.md`.
 - **Minor non-blocking note**: `gui/theme/portrait_hdpi/ui.xml:9` references `<preview>preview.png</preview>` (absent in `portrait_hdpi/images/`; affects custom-theme ZIP preview only).
 - **Local compilation**: **not performed**.
+
+---
+
+## 2026-12-26 — Entry 007: Copyright, Attribution & AI-Assisted Development Disclosures
+
+- Updated `README.md`, `PBRP_REBORN_LICENSE_AUDIT.md`, and `NOTICE` with explicit upstream copyright attribution, PBRP REBORN integration copyright notice, and an honest AI-assisted development disclosure.
+- Corrected stale `pbrp/` and `docs/06_licensing_and_attribution.md` paths in `NOTICE` and noted that per-font TTF license verification remains `UNRESOLVED`.
