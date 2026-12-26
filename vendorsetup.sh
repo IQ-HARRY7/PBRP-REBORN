@@ -10,8 +10,12 @@
 # removed from automatic sourcing; it mutates the shared cts/ git tree and is
 # not needed in the OrangeFox fox_16.0 baseline (which owns cts/ directly).
 
-if [ -f "vendor/pb/repopick.py" ]; then
-    alias twrppick='python3 ./vendor/pb/repopick.py -g https://gerrit.twrp.me'
+if [ -f "vendor/pb/build/envsetup.sh" ]; then
+    . "vendor/pb/build/envsetup.sh"
+fi
+
+if [ -f "vendor/twrp/build/tools/repopick.py" ]; then
+    alias twrppick='python3 ./vendor/twrp/build/tools/repopick.py -g https://gerrit.twrp.me'
 fi
 
 # Mirror PB_BUILD_DEVICE -> FOX_BUILD_DEVICE if the user uses the PBRP variable.
