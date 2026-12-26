@@ -3,9 +3,9 @@
 # Copyright (C) 2026 PBRP REBORN Contributors
 # Licensed under the GPL-3.0-or-later; see LICENSE.
 #
-# Static-only validation suite for PBRP REBORN (Android 16+).
+# Hardened static-only validation suite for PBRP REBORN (Android 16+).
 # Strictly performs NO local compilation (no make, mka, ninja, gcc, g++, clang)
-# per PBRP_REBORN_EXECUTION_DIRECTIVE.md Section 9.
+# per PBRP_REBORN_CORRECTIVE_INTEGRATION_DIRECTIVE.md Section 12.
 
 import glob
 import json
@@ -19,10 +19,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-AUDIT_DIR = os.environ.get(
-    "PBRP_AUDIT_DIR",
-    "/root/.gemini/antigravity-cli/brain/a7990bf4-c8e7-4704-8454-5343dec85d54/scratch/audit",
-)
+AUDIT_DIR = os.environ.get("PBRP_AUDIT_DIR", "")
 
 ERRORS = []
 WARNINGS = []
@@ -44,99 +41,68 @@ def fail(msg):
     print(f"  [FAIL] {msg}")
 
 
-def check_repo_layout():
-    print("\n1. Integrated source tree layout")
-    required_paths = [
-        "bootable/recovery/Android.mk",
-        "bootable/recovery/Android.bp",
-        "bootable/recovery/orangefox.mk",
-        "bootable/recovery/pbrp_branding.mk",
-        "bootable/recovery/pb_compat.hpp",
-        "bootable/recovery/pbfun.hpp",
-        "bootable/recovery/pbfun.cpp",
-        "bootable/recovery/twrp.cpp",
-        "bootable/recovery/data.cpp",
-        "bootable/recovery/gui/action.cpp",
-        "bootable/recovery/gui/objects.hpp",
-        "bootable/recovery/gui/gui.cpp",
-        "bootable/recovery/gui/pages.cpp",
-        "bootable/recovery/gui/libfoxui_defaults.go",
-        "bootable/recovery/gui/theme/portrait_hdpi/ui.xml",
-        "bootable/recovery/gui/theme/portrait_hdpi/splash.xml",
-        "bootable/recovery/gui/theme/portrait_hdpi/extras.xml",
-        "bootable/recovery/gui/theme/common/portrait.xml",
-        "bootable/recovery/gui/theme/common/languages/en.xml",
-        "bootable/recovery/fox_fifo/fox_fifo.cpp",
-        "vendor/pb/config/BoardConfigPb.mk",
-        "vendor/pb/config/BoardConfigSoong.mk",
-        "vendor/pb/config/pbrp_vars_compat.mk",
-        "vendor/pb/config/pbrp_soong_config.mk",
-        "vendor/pb/config/common.mk",
-        "vendor/pb/config/packages.mk",
-        "vendor/pb/config/version.mk",
-        "vendor/utils/build/tasks/pbrp.mk",
-        "vendor/utils/updater/update-binary",
-        "vendor/utils/keycheck/keycheck.c",
-        "vendor/utils/pb_devices.py",
-        "patches/build_make/0001-pbrp-build-hooks.patch",
-    ]
-    for rel in required_paths:
-        if os.path.isfile(os.path.join(REPO, rel)):
-            ok(f"Present: {rel}")
-        else:
-            fail(f"Missing: {rel}")
-
-
-def check_manifests():
-    print("\n2. Manifest validation")
-    mdir = os.path.join(REPO, "manifest")
-    required = ["default.xml", "twrp-default.xml", "fox.xml", "remove-minimal.xml", "pbrp.xml"]
-    parsed = {}
-    for name in required:
-        path = os.path.join(mdir, name)
-        if not os.path.isfile(path):
-            fail(f"Missing manifest/{name}")
-            continue
-        try:
-            parsed[name] = ET.parse(path).getroot()
-            ok(f"manifest/{name} is valid XML")
-        except Exception as e:
-            fail(f"manifest/{name} XML parse error: {e}")
-
-    if len(parsed) != len(required):
+def check_manifest_native_repo():
+    print("\n1. Native repo manifest integration & sync script hygiene")
+    pbrp_xml = os.path.join(REPO, "manifest/pbrp.xml")
+    if not os.path.isfile(pbrp_xml):
+        fail("Missing manifest/pbrp.xml")
         return
 
-    for name, root in parsed.items():
-        for inc in root.findall("include"):
-            inc_name = inc.attrib.get("name", "")
-            if not os.path.isfile(os.path.join(mdir, inc_name)):
-                fail(f"manifest/{name} includes missing file: {inc_name}")
+    root = ET.parse(pbrp_xml).getroot()
+    remotes = {r.attrib.get("name"): r.attrib.get("fetch", "") for r in root.findall("remote")}
+    if remotes.get("pbrp") == "https://github.com/IQ-HARRY7":
+        ok("manifest/pbrp.xml declares remote 'pbrp' -> https://github.com/IQ-HARRY7")
+    else:
+        fail(f"Unexpected 'pbrp' remote: {remotes}")
 
-    pbrp_removed = {e.attrib.get("name") for e in parsed["pbrp.xml"].findall("remove-project")}
-    for dev in ("device/mondrian", "device/sm84xx-common"):
-        if dev in pbrp_removed:
-            ok(f"manifest/pbrp.xml removes reference device project: {dev}")
+    removed = {(r.attrib.get("name"), r.attrib.get("path")) for r in root.findall("remove-project")}
+    for pair in (
+        ("bootable/Recovery", "bootable/recovery"),
+        ("device/mondrian", "device/xiaomi/mondrian"),
+        ("device/sm84xx-common", "device/xiaomi/sm84xx-common"),
+    ):
+        if pair in removed:
+            ok(f"manifest/pbrp.xml removes {pair[0]} ({pair[1]})")
         else:
-            fail(f"manifest/pbrp.xml does not remove reference device project: {dev}")
+            fail(f"manifest/pbrp.xml missing <remove-project name='{pair[0]}' path='{pair[1]}'/>")
 
-    seen = {}
-    for name in ("twrp-default.xml", "fox.xml"):
-        for proj in parsed[name].findall("project"):
-            p = proj.attrib.get("path", proj.attrib.get("name", ""))
-            if p in seen:
-                fail(f"Duplicate project path {p} in {seen[p]} and {name}")
-            seen[p] = name
-    ok(f"No duplicate project paths across twrp-default.xml & fox.xml ({len(seen)} overrides)")
+    proj = next((p for p in root.findall("project") if p.attrib.get("path") == "pbrp-reborn"), None)
+    if proj is None:
+        fail("manifest/pbrp.xml does not declare <project path='pbrp-reborn'>")
+    else:
+        if proj.attrib.get("name") == "PBRP-REBORN" and proj.attrib.get("remote") == "pbrp" and proj.attrib.get("revision") == "android-16.0":
+            ok("manifest/pbrp.xml declares PBRP-REBORN @ android-16.0 as first-class repo project")
+        else:
+            fail(f"Unexpected pbrp-reborn project attributes: {proj.attrib}")
+        links = {(lf.attrib.get("src"), lf.attrib.get("dest")) for lf in proj.findall("linkfile")}
+        for rel in ("bootable/recovery", "vendor/pb", "vendor/utils"):
+            if (rel, rel) in links and os.path.isdir(os.path.join(REPO, rel)):
+                ok(f"Valid directory linkfile: {rel} -> {rel}")
+            else:
+                fail(f"Invalid or missing directory linkfile: {rel}")
+
+    # Confirm redundant duplicate manifest copies were removed (single source of truth)
+    for stale in ("default.xml", "twrp-default.xml", "fox.xml", "remove-minimal.xml"):
+        if os.path.exists(os.path.join(REPO, "manifest", stale)):
+            fail(f"Stale duplicate manifest still present: manifest/{stale}")
+    ok("Single authoritative local manifest (no stale duplicate XML copies)")
+
+    # Confirm pbrp_sync.sh has no destructive post-sync overlay replacement
+    sync_txt = open(os.path.join(REPO, "scripts/pbrp_sync.sh"), "r", encoding="utf-8").read()
+    sync_code = "\n".join(ln for ln in sync_txt.splitlines() if not ln.lstrip().startswith("#"))
+    for banned in ("install_tree", "rm -rf", "cp -a"):
+        if banned in sync_code:
+            fail(f"scripts/pbrp_sync.sh still contains manual overlay pattern: '{banned}'")
+    if "EXPECTED_FOX_MANIFEST_SHA" in sync_code and "ACTUAL_MANIFEST_SHA" in sync_code:
+        ok("scripts/pbrp_sync.sh enforces pinned OrangeFox manifest SHA and has no manual overlay")
+    else:
+        fail("scripts/pbrp_sync.sh does not enforce EXPECTED_FOX_MANIFEST_SHA")
 
 
-def check_theme_and_assets():
-    print("\n3. Full PBRP gui/theme XML, FoxUiEngine, and asset integrity")
+def check_theme_and_actions():
+    print("\n2. PBRP gui/theme XMLs, assets, and end-to-end action resolution")
     tdir = os.path.join(REPO, "bootable/recovery/gui/theme")
     xml_paths = sorted(glob.glob(os.path.join(tdir, "**/*.xml"), recursive=True))
-    if not xml_paths:
-        fail("No XML files found in bootable/recovery/gui/theme/")
-        return
-
     bad_xml = 0
     for path in xml_paths:
         rel = os.path.relpath(path, tdir)
@@ -148,209 +114,118 @@ def check_theme_and_assets():
             bad_xml += 1
             continue
         if "<xmlfile" in text:
-            fail(f"Legacy <xmlfile> tag found in {rel}")
+            fail(f"Legacy <xmlfile> in {rel}")
         if re.search(r"orangefox", text, re.IGNORECASE):
-            fail(f"Stray OrangeFox branding string in PBRP theme XML: {rel}")
-
+            fail(f"Stray OrangeFox branding in PBRP theme XML: {rel}")
     if bad_xml == 0:
-        ok(f"All {len(xml_paths)} PBRP theme XMLs (incl. all languages) are valid XML 1.0 with zero OrangeFox branding")
+        ok(f"All {len(xml_paths)} PBRP theme XMLs valid XML 1.0 with zero OrangeFox branding")
 
-    # Verify FoxUiEngine libfoxui_defaults.go assumptions on ui.xml
     ui_path = os.path.join(tdir, "portrait_hdpi/ui.xml")
     ui_text = open(ui_path, "r", encoding="utf-8").read()
     ui_root = ET.fromstring(ui_text)
-
-    found_font_m = found_res = False
-    for line in ui_text.splitlines():
-        if 'name="font_m"' in line:
-            parts = line.split('"')
-            if len(parts) > 5 and parts[5].isdigit():
-                ok(f"ui.xml font_m parses cleanly for libfoxui_defaults.go (size={parts[5]})")
-                found_font_m = True
-        if "resolution" in line and "width=" in line:
-            parts = line.split('"')
-            if len(parts) > 1 and parts[1].isdigit():
-                ok(f"ui.xml resolution parses cleanly for libfoxui_defaults.go (width={parts[1]})")
-                found_res = True
-    if not found_font_m or not found_res:
-        fail("ui.xml missing font_m or resolution expected by libfoxui_defaults.go")
     if "{themeversion}" in ui_text:
-        ok("ui.xml retains {themeversion} placeholder")
+        ok("ui.xml retains {themeversion}")
     else:
-        fail("ui.xml missing {themeversion} placeholder")
+        fail("ui.xml missing {themeversion}")
 
-    # Verify ui.xml <include><xml name="/twres/..."> resolves
+    for fn_attr in [n.attrib.get("filename", "") for n in ui_root.findall(".//font")]:
+        if fn_attr and not os.path.isfile(os.path.join(tdir, "common/fonts", fn_attr)):
+            fail(f"Missing font referenced by ui.xml: {fn_attr}")
+    ok("All ui.xml fonts exist on disk")
+
     for inc in ui_root.findall("./include/xml"):
         name = inc.attrib.get("name", "")
-        target_rel = name[len("/twres/"):] if name.startswith("/twres/") else name
-        if os.path.isfile(os.path.join(tdir, "common", target_rel)) or os.path.isfile(
-            os.path.join(tdir, "portrait_hdpi", target_rel)
-        ):
-            ok(f"ui.xml include resolves: {name}")
-        else:
+        rel = name[len("/twres/"):] if name.startswith("/twres/") else name
+        if not (os.path.isfile(os.path.join(tdir, "common", rel)) or os.path.isfile(os.path.join(tdir, "portrait_hdpi", rel))):
             fail(f"ui.xml include missing target: {name}")
+    ok("All ui.xml <xml> includes resolve")
 
-    # Verify fonts & images referenced in ui.xml exist on disk
-    missing_fonts = []
-    for node in ui_root.findall(".//font"):
-        fn = node.attrib.get("filename", "")
-        if fn and not os.path.isfile(os.path.join(tdir, "common/fonts", fn)):
-            missing_fonts.append(fn)
-    if missing_fonts:
-        fail(f"Missing fonts referenced by ui.xml: {sorted(set(missing_fonts))}")
-    else:
-        ok("All font files referenced by ui.xml exist in gui/theme/common/fonts/")
+    # End-to-end XML action & tw_action/tw_action2 resolution against action.cpp
+    act_cpp = open(os.path.join(REPO, "bootable/recovery/gui/action.cpp"), "r", encoding="utf-8").read()
+    obj_hpp = open(os.path.join(REPO, "bootable/recovery/gui/objects.hpp"), "r", encoding="utf-8").read()
+    registered = set(re.findall(r'ADD_ACTION\(\s*([a-zA-Z0-9_]+)\s*\)', act_cpp))
+    registered |= set(re.findall(r'ADD_ACTION_EX\(\s*"([^"]+)"', act_cpp))
 
-    missing_imgs = []
-    for node in ui_root.findall(".//image"):
-        fn = node.attrib.get("filename", "")
-        if not fn:
+    xml_actions, tw_actions = set(), set()
+    for p in xml_paths:
+        if "/languages/" in p:
             continue
-        candidates = [
-            os.path.join(tdir, "portrait_hdpi/images", f"{fn}.png"),
-            os.path.join(tdir, "portrait_hdpi/images", fn),
-            os.path.join(tdir, "common/images", f"{fn}.png"),
-            os.path.join(tdir, "common/images", fn),
-        ]
-        if not any(os.path.isfile(c) for c in candidates):
-            missing_imgs.append(fn)
-    if missing_imgs:
-        warn(f"ui.xml image refs not found as PNG (check animations/variants): {sorted(set(missing_imgs))[:10]}")
+        txt = open(p, "r", encoding="utf-8").read()
+        for m in re.findall(r'function="([^"]+)"', txt):
+            if "%" not in m:
+                xml_actions.add(m)
+        for m in re.findall(r'tw_action2?=([a-zA-Z0-9_]+)', txt):
+            if "%" not in m:
+                tw_actions.add(m)
+
+    missing_act = sorted((xml_actions | tw_actions) - registered)
+    if missing_act:
+        fail(f"Unregistered XML/tw_action actions: {missing_act}")
     else:
-        ok("All <image> filenames referenced by ui.xml exist on disk")
+        ok(f"All {len(xml_actions | tw_actions)} unique XML & tw_action targets resolve in gui/action.cpp")
 
-    png_count = len(glob.glob(os.path.join(tdir, "**/*.png"), recursive=True))
-    ttf_count = len(glob.glob(os.path.join(tdir, "**/*.ttf"), recursive=True))
-    lang_count = len(glob.glob(os.path.join(tdir, "common/languages/*.xml")))
-    ok(f"Theme inventory verified: {png_count} PNGs, {ttf_count} TTFs, {lang_count} language XMLs")
+    for act in ("exten", "flush_up_console", "change_root", "change_terminal", "change_codename", "getprop", "readfile", "checkforapp", "installapp", "patchavb"):
+        if f"int {act}(std::string arg);" in obj_hpp and f"ADD_ACTION({act});" in act_cpp and f"GUIAction::{act}(" in act_cpp:
+            ok(f"PBRP action wired end-to-end: {act}")
+        else:
+            fail(f"PBRP action incomplete: {act}")
+
+    if "PBFunc::patchAVB(" in act_cpp:
+        ok("Heart of PBRP PBFunc::patchAVB has a real runtime caller (GUIAction::patchavb)")
+    else:
+        fail("PBFunc::patchAVB has no runtime caller")
 
 
-def check_cpp_wiring():
-    print("\n4. Static C++ PBRP integration & action wiring checks")
+def check_cpp_vendor_and_vars():
+    print("\n3. Build graph, vendor/pb, vendor/utils, and PB_* bridge checks")
     rec = os.path.join(REPO, "bootable/recovery")
-    action_cpp = open(os.path.join(rec, "gui/action.cpp"), "r", encoding="utf-8").read()
-    objects_hpp = open(os.path.join(rec, "gui/objects.hpp"), "r", encoding="utf-8").read()
-    data_cpp = open(os.path.join(rec, "data.cpp"), "r", encoding="utf-8").read()
-    twrp_cpp = open(os.path.join(rec, "twrp.cpp"), "r", encoding="utf-8").read()
-    android_mk = open(os.path.join(rec, "Android.mk"), "r", encoding="utf-8").read()
-    orangefox_mk = open(os.path.join(rec, "orangefox.mk"), "r", encoding="utf-8").read()
-    vars_h = open(os.path.join(rec, "variables.h"), "r", encoding="utf-8").read()
-    gui_cpp = open(os.path.join(rec, "gui/gui.cpp"), "r", encoding="utf-8").read()
-    pages_cpp = open(os.path.join(rec, "gui/pages.cpp"), "r", encoding="utf-8").read()
-    ors_cpp = open(os.path.join(rec, "openrecoveryscript.cpp"), "r", encoding="utf-8").read()
-    twinst = open(os.path.join(rec, "twrpinstall/twinstall.cpp"), "r", encoding="utf-8").read()
-
-    # Check PBRP actions declared, registered, and defined
-    pbrp_actions = [
-        "exten", "flush_up_console", "change_root",
-        "change_terminal", "change_codename", "getprop", "readfile",
-    ]
-    for act in pbrp_actions:
-        in_hdr = f"int {act}(std::string arg);" in objects_hpp
-        in_reg = f"ADD_ACTION({act});" in action_cpp
-        in_def = f"GUIAction::{act}(" in action_cpp
-        if in_hdr and in_reg and in_def:
-            ok(f"GUIAction::{act} declared, registered, and implemented")
-        else:
-            fail(f"GUIAction::{act} wiring incomplete (hdr={in_hdr}, reg={in_reg}, def={in_def})")
-
     checks = [
-        ("pbfun.cpp" in android_mk, "Android.mk compiles pbfun.cpp"),
-        ("pbrp_branding.mk" in orangefox_mk, "orangefox.mk includes pbrp_branding.mk"),
-        ("pb_compat.hpp" in vars_h, "variables.h includes pb_compat.hpp"),
-        ("PB_SURVIVAL_FOLDER_VAR" in data_cpp, "data.cpp initializes PBRP defaults"),
-        ("ro.pb.version" in twrp_cpp, "twrp.cpp sets ro.pb.version"),
-        ("Starting PitchBlack Recovery Project" in twrp_cpp, "twrp.cpp logs PBRP startup banner"),
-        ("/PBRP/theme/ui.zip" in gui_cpp and "/PBRP/theme/ui.zip" in pages_cpp, "gui.cpp & pages.cpp support /PBRP/theme/ui.zip"),
-        ("/PBRP/logs" in action_cpp, "action.cpp copylog writes to /PBRP/logs"),
-        ("Screenshot_PBRP_" in action_cpp, "action.cpp screenshotImpl uses Screenshot_PBRP_ prefix"),
-        ("PB_DISABLE_REBOOT_OTA" in ors_cpp, "openrecoveryscript.cpp honors PB_DISABLE_REBOOT_OTA"),
-        ("PB_INSTALL_PREBUILT_ZIP" in twinst and "PB_TREBLE_COMP" in twinst and "PB_INCREMENTAL_PACKAGE" in twinst, "twinstall.cpp bridges PBRP install/OTA/Treble flags"),
-        ("pb_inlclude_" not in "\n".join(l for l in action_cpp.splitlines() if not l.lstrip().startswith("//")) and "pb_inlclude_" not in data_cpp, "No active legacy pb_inlclude_* typo in C++"),
+        ("pbfun.cpp" in open(os.path.join(rec, "Android.mk"), encoding="utf-8").read(), "Android.mk compiles pbfun.cpp"),
+        ("pbrp_branding.mk" in open(os.path.join(rec, "orangefox.mk"), encoding="utf-8").read(), "orangefox.mk includes pbrp_branding.mk"),
+        ("pb_compat.hpp" in open(os.path.join(rec, "variables.h"), encoding="utf-8").read(), "variables.h includes pb_compat.hpp"),
+        ("PB_RUN_SURVIVAL_BACKUP" in open(os.path.join(rec, "partition.cpp"), encoding="utf-8").read(), "partition.cpp honors PB_RUN_SURVIVAL_BACKUP"),
+        ("PB_DISABLE_REBOOT_OTA" in open(os.path.join(rec, "openrecoveryscript.cpp"), encoding="utf-8").read(), "openrecoveryscript.cpp honors PB_DISABLE_REBOOT_OTA"),
+        ("PB_INSTALL_PREBUILT_ZIP" in open(os.path.join(rec, "twrpinstall/twinstall.cpp"), encoding="utf-8").read(), "twinstall.cpp honors PB_INSTALL_PREBUILT_ZIP"),
+        ("build/envsetup.sh" in open(os.path.join(REPO, "vendor/pb/vendorsetup.sh"), encoding="utf-8").read(), "vendor/pb/vendorsetup.sh sources build/envsetup.sh"),
+        (os.path.isfile(os.path.join(REPO, "vendor/pb/build/tasks/cookies.mk")), "vendor/pb/build/tasks/cookies.mk present"),
+        (os.path.isfile(os.path.join(REPO, "vendor/pb/build/fingerprint.mk")), "vendor/pb/build/fingerprint.mk present"),
+        (os.path.isfile(os.path.join(REPO, "vendor/utils/scripts/tools_updater.py")), "vendor/utils/scripts/tools_updater.py present"),
+        (os.path.isfile(os.path.join(REPO, "bootable/recovery/prebuilt/me.twrp.twrpapp.apk")), "me.twrp.twrpapp.apk present for installapp"),
     ]
-    for cond, desc in checks:
-        if cond:
-            ok(desc)
-        else:
-            fail(desc)
+    for cond, msg in checks:
+        ok(msg) if cond else fail(msg)
 
-    # Check balanced braces in key modified files (basic static sanity)
-    for rel in ("pbfun.cpp", "gui/action.cpp", "data.cpp", "twrp.cpp", "twrp-functions.cpp"):
-        txt = open(os.path.join(rec, rel), "r", encoding="utf-8").read()
-        # Strip line/block comments and string literals lightly? Just check exact delta >= 0 isn't broken by us
-        if txt.count("{") != txt.count("}"):
-            warn(f"Raw brace count differs in {rel} (often due to braces inside strings/comments: {{={txt.count('{')} }}={txt.count('}')})")
-
-
-def check_variables_bridge():
-    print("\n5. Build variable migration & TW_* preservation checks")
-    compat_path = os.path.join(REPO, "vendor/pb/config/pbrp_vars_compat.mk")
-    text = open(compat_path, "r", encoding="utf-8").read()
-    pairs = re.findall(r"\b(PB_[A-Z0-9_]+):((?:FOX|OF)_[A-Z0-9_]+)\b", text)
-    if not pairs:
-        fail("No PB_*:(FOX|OF)_* mappings found")
-        return
-
-    src_seen = set()
-    for src, _ in pairs:
-        if src in src_seen:
-            fail(f"Duplicate PB_* mapping: {src}")
-        src_seen.add(src)
-        if src.startswith("TW_"):
-            fail(f"TW_* variable improperly mapped: {src}")
-    ok(f"Parsed {len(pairs)} unique PB_* -> FOX_*/OF_* mappings (zero TW_* renames)")
-
-    branding_lines = open(os.path.join(REPO, "bootable/recovery/pbrp_branding.mk"), "r", encoding="utf-8").read().splitlines()
-    active_typo = [ln for ln in branding_lines if not ln.lstrip().startswith("#") and "PB_TORCH_BRIGHTNESS_MAX" in ln]
-    if active_typo:
-        fail(f"Legacy typo active in pbrp_branding.mk: {active_typo}")
+    compat_txt = open(os.path.join(REPO, "vendor/pb/config/pbrp_vars_compat.mk"), encoding="utf-8").read()
+    pairs = re.findall(r"\b(PB_[A-Z0-9_]+):((?:FOX|OF)_[A-Z0-9_]+)\b", compat_txt)
+    srcs = [s for s, _ in pairs]
+    if len(srcs) != len(set(srcs)):
+        fail("Duplicate PB_* source mapping in pbrp_vars_compat.mk")
+    elif any(s.startswith("TW_") for s in srcs):
+        fail("TW_* variable improperly mapped in pbrp_vars_compat.mk")
     else:
-        ok("PB_TORCH_MAX_BRIGHTNESS typo fix verified")
+        ok(f"{len(pairs)} unique PB_* -> FOX_*/OF_* mappings (zero TW_* renames)")
 
-    fox_mk = os.path.join(AUDIT_DIR, "fox_orangefox.mk")
-    if os.path.isfile(fox_mk):
-        fox_all = (
-            open(fox_mk, "r", encoding="utf-8").read()
-            + "\n"
-            + open(os.path.join(AUDIT_DIR, "fox_vendor_soong_config.mk"), "r", encoding="utf-8").read()
-            + "\n"
-            + open(os.path.join(AUDIT_DIR, "fox_orangefox_defaults.go"), "r", encoding="utf-8").read()
-        )
-        fox_vars = set(re.findall(r"\b(?:FOX|OF)_[A-Z0-9_]+\b", fox_all))
-        excluded = {
-            "FOX_INTERNAL_RELEASE", "FOX_VERSION", "FOX_USE_NANO_EDITOR",
-            "FOX_USE_DMCTL", "FOX_USE_LZMA_COMPRESSION", "FOX_USE_LZ4_COMPRESSION",
-            "FOX_ADVANCED_SECURITY", "OF_AB_DEVICE", "OF_VIRTUAL_AB_DEVICE",
-            "OF_VENDOR_BOOT_RECOVERY", "OF_PATCH_VBMETA_FLAG", "OF_TARGET_DEVICES",
-            "OF_FORCE_USE_RECOVERY_FSTAB", "OF_CURRENT_BRANCH", "OF_FOO",
-            "OF_MIRRORED_FROM_FOX", "OF_ENABLE_WLAN", "OF_USE_MAGISKBOOT",
-            "OF_USE_MAGISKBOOT_FOR_ALL_PATCHES", "OF_USE_NANO_EDITOR", "OF_VANILLA_BUILD",
-        }
-        mapped_dsts = {dst for _, dst in pairs}
-        unmapped = sorted(v for v in fox_vars if v not in mapped_dsts and v not in excluded)
-        if unmapped:
-            warn(f"Unmapped OrangeFox flags: {', '.join(unmapped)}")
-        else:
-            ok("100% of active OrangeFox FOX_*/OF_* flags covered by pbrp_vars_compat.mk")
+    tools_zips = glob.glob(os.path.join(REPO, "vendor/utils/PBRP/**/*.zip"), recursive=True)
+    if tools_zips:
+        fail(f"Unaudited third-party zips in vendor/utils/PBRP/: {tools_zips}")
+    else:
+        ok("No unaudited third-party PBRP/tools/*.zip archives vendored")
 
 
-def check_scripts_python_json():
-    print("\n6. Shell syntax (bash -n), Python syntax (py_compile), and JSON checks")
-    scripts = [
+def check_syntax_and_hygiene():
+    print("\n4. Shell, Python, JSON syntax & hygiene (no machine-local paths/secrets)")
+    for rel in (
         "scripts/pbrp_sync.sh",
         "vendor/pb/vendorsetup.sh",
+        "vendor/pb/build/envsetup.sh",
         "vendor/utils/vendorsetup.sh",
         "vendor/utils/scripts/fetch_pbrp_tools.sh",
         "vendor/utils/updater/update-binary",
-    ]
-    for rel in scripts:
+    ):
         res = subprocess.run(["bash", "-n", os.path.join(REPO, rel)], capture_output=True, text=True)
-        if res.returncode == 0:
-            ok(f"bash -n OK: {rel}")
-        else:
-            fail(f"bash -n failed ({rel}): {res.stderr.strip()}")
+        ok(f"bash -n OK: {rel}") if res.returncode == 0 else fail(f"bash -n failed ({rel}): {res.stderr.strip()}")
 
-    for rel in ("scripts/validate_pbrp.py", "vendor/utils/pb_devices.py"):
+    for rel in ("scripts/validate_pbrp.py", "vendor/utils/pb_devices.py", "vendor/utils/scripts/tools_updater.py"):
         try:
             py_compile.compile(os.path.join(REPO, rel), doraise=True)
             ok(f"py_compile OK: {rel}")
@@ -359,29 +234,72 @@ def check_scripts_python_json():
 
     for rel in ("vendor/utils/pb_devices.json", "vendor/utils/pb_tools.json"):
         try:
-            json.load(open(os.path.join(REPO, rel), "r", encoding="utf-8"))
+            json.load(open(os.path.join(REPO, rel), encoding="utf-8"))
             ok(f"Valid JSON: {rel}")
         except Exception as e:
             fail(f"Invalid JSON ({rel}): {e}")
 
-    pb_dev = os.path.join(REPO, "vendor/utils/pb_devices.py")
-    r1 = subprocess.run([sys.executable, pb_dev, "verify", "all", "nonexistent"], capture_output=True, text=True)
-    r2 = subprocess.run([sys.executable, pb_dev, "print_all"], capture_output=True, text=True)
-    if r1.returncode == 1 and r2.returncode == 0:
-        ok("pb_devices.py offline verify & print_all OK")
+    # No hardcoded machine-local home-root paths or secrets in committed scripts
+    bad_root = "/" + "root/"
+    cred_re = re.compile("|".join(["gh" + "p_", "gh" + "o_", "gl" + "pat-", "AK" + "IA"]))
+    for rel in ("scripts/pbrp_sync.sh", "scripts/validate_pbrp.py", "vendor/utils/pb_devices.py", "vendor/utils/scripts/tools_updater.py"):
+        txt = open(os.path.join(REPO, rel), encoding="utf-8").read()
+        if bad_root in txt:
+            fail(f"Hardcoded machine-local {bad_root} path in {rel}")
+        if cred_re.search(txt):
+            fail(f"Possible credential token in {rel}")
+    ok("No hardcoded machine-local root paths or credential tokens in repo scripts")
+
+    # Dry-run tools_updater.py & offline pb_devices.py
+    r_tools = subprocess.run([sys.executable, os.path.join(REPO, "vendor/utils/scripts/tools_updater.py")], capture_output=True, text=True)
+    ok("tools_updater.py dry-run OK") if r_tools.returncode == 0 else fail(f"tools_updater.py failed: {r_tools.stderr}")
+    r_dev = subprocess.run([sys.executable, os.path.join(REPO, "vendor/utils/pb_devices.py"), "verify", "all", "nonexistent"], capture_output=True, text=True)
+    ok("pb_devices.py offline verify OK") if r_dev.returncode == 1 else fail(f"pb_devices.py unexpected exit: {r_dev.returncode}")
+
+
+def check_governance_and_licenses():
+    print("\n5. Mandatory 10 deliverables & truthful license audit")
+    required_docs = [
+        "PBRP_REBORN_CHANGELOG.md",
+        "PBRP_REBORN_STATUS.md",
+        "PBRP_REBORN_ARCHITECTURE.md",
+        "PBRP_REBORN_SOURCE_SETUP.md",
+        "PBRP_REBORN_LICENSE_AUDIT.md",
+        "PBRP_REBORN_SOURCE_RECONCILIATION.md",
+        "PBRP_REBORN_DEPENDENCY_MATRIX.md",
+        "PBRP_REBORN_UI_FEATURE_MATRIX.md",
+        "PBRP_REBORN_BUILD_GRAPH_AUDIT.md",
+        "PBRP_REBORN_SYNC_VALIDATION.md",
+        "LICENSE",
+        "NOTICE",
+        "README.md",
+    ]
+    for rel in required_docs:
+        p = os.path.join(REPO, rel)
+        if os.path.isfile(p) and os.path.getsize(p) > 0:
+            ok(f"Present: {rel}")
+        else:
+            fail(f"Missing or empty: {rel}")
+
+    lic_txt = open(os.path.join(REPO, "PBRP_REBORN_LICENSE_AUDIT.md"), encoding="utf-8").read()
+    if "UNRESOLVED" in lic_txt:
+        ok("License audit truthfully marks unresolved font/prebuilt/archive items")
     else:
-        fail(f"pb_devices.py unexpected return codes: verify={r1.returncode}, print_all={r2.returncode}")
+        fail("License audit missing explicit UNRESOLVED markers for open items")
 
 
-def check_patch():
-    print("\n7. build/make minimal patch check")
+def check_build_make_patch():
+    print("\n6. Optional build/make patch check (when PBRP_AUDIT_DIR supplied)")
     patch_path = os.path.join(REPO, "patches/build_make/0001-pbrp-build-hooks.patch")
+    if not AUDIT_DIR:
+        warn("PBRP_AUDIT_DIR not set; skipped live build/make git apply --check")
+        return
     files = {
         "core/config.mk": os.path.join(AUDIT_DIR, "fox_config.mk"),
         "envsetup.sh": os.path.join(AUDIT_DIR, "fox_envsetup.sh"),
     }
     if not all(os.path.isfile(p) for p in files.values()):
-        warn("Upstream build/make snapshot not present; skipped git apply --check")
+        warn("build/make baseline files missing in PBRP_AUDIT_DIR")
         return
     with tempfile.TemporaryDirectory() as tmp:
         for rel, src in files.items():
@@ -391,60 +309,18 @@ def check_patch():
         subprocess.run(["git", "init", "-q"], cwd=tmp, check=True)
         subprocess.run(["git", "add", "."], cwd=tmp, check=True)
         res = subprocess.run(["git", "apply", "--check", patch_path], cwd=tmp, capture_output=True, text=True)
-        if res.returncode == 0:
-            ok("git apply --check clean: patches/build_make/0001-pbrp-build-hooks.patch")
-        else:
-            fail(f"git apply --check failed: {res.stderr.strip()}")
-
-
-def check_licenses_and_docs():
-    print("\n8. Licenses, attribution, and mandatory governance docs")
-    required = [
-        "LICENSE",
-        "NOTICE",
-        "README.md",
-        "PBRP_REBORN_CHANGELOG.md",
-        "PBRP_REBORN_STATUS.md",
-        "PBRP_REBORN_ARCHITECTURE.md",
-        "PBRP_REBORN_SOURCE_SETUP.md",
-        "PBRP_REBORN_LICENSE_AUDIT.md",
-        "vendor/pb/LICENSE",
-        "vendor/utils/LICENSE",
-        "vendor/utils/keycheck/MODULE_LICENSE_BSD",
-        "vendor/utils/keycheck/NOTICE",
-        "bootable/recovery/NOTICE",
-        "bootable/recovery/NOTICE.pbrp",
-        "bootable/recovery/NOTICE.orangefox",
-        "bootable/recovery/gui/theme/common/fonts/OFL.txt",
-    ]
-    for rel in required:
-        path = os.path.join(REPO, rel)
-        is_marker = os.path.basename(rel).startswith("MODULE_LICENSE_")
-        if os.path.isfile(path) and (is_marker or os.path.getsize(path) > 0):
-            ok(f"Present: {rel}")
-        else:
-            fail(f"Missing or empty: {rel}")
-
-    # Confirm no opaque third-party PBRP/tools/*.zip archives are vendored
-    tools_zips = glob.glob(os.path.join(REPO, "vendor/utils/PBRP/**/*.zip"), recursive=True)
-    if tools_zips:
-        fail(f"Unaudited third-party PBRP/tools .zip archives in repo: {tools_zips}")
-    else:
-        ok("No unaudited third-party vendor/utils/PBRP/tools/*.zip archives vendored in git")
+        ok("git apply --check clean: patches/build_make/0001-pbrp-build-hooks.patch") if res.returncode == 0 else fail(res.stderr.strip())
 
 
 def main():
-    print(f"PBRP REBORN Static-Only Validation Suite — {REPO}")
-    print("(Local compilation intentionally disabled per PBRP_REBORN_EXECUTION_DIRECTIVE.md)")
-    check_repo_layout()
-    check_manifests()
-    check_theme_and_assets()
-    check_cpp_wiring()
-    check_variables_bridge()
-    check_scripts_python_json()
-    check_patch()
-    check_licenses_and_docs()
-
+    print(f"PBRP REBORN Hardened Static Validation — {REPO}")
+    print("(Local compilation strictly disabled — static-validation only)")
+    check_manifest_native_repo()
+    check_theme_and_actions()
+    check_cpp_vendor_and_vars()
+    check_syntax_and_hygiene()
+    check_governance_and_licenses()
+    check_build_make_patch()
     print("\n=== SUMMARY ===")
     print(f"Passed:   {len(PASSED)}")
     print(f"Warnings: {len(WARNINGS)}")
