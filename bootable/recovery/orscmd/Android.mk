@@ -3,14 +3,6 @@ include $(CLEAR_VARS)
 
 include $(LOCAL_PATH)/../orangefox.mk
 
-ifeq ($(PB_OFFICIAL),true)
-    LOCAL_CFLAGS += -DPB_MAIN_BUILD='"-OFFICIAL"'
-else ifeq ($(BETA_BUILD),true)
-    LOCAL_CFLAGS += -DPB_MAIN_BUILD='"-BETA"'
-else
-    LOCAL_CFLAGS += -DPB_MAIN_BUILD='"-UNOFFICIAL"'
-endif
-
 LOCAL_SRC_FILES:= \
 	orscmd.cpp
 LOCAL_CFLAGS += -c -W

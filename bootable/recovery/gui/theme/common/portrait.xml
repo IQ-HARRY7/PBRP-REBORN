@@ -4591,7 +4591,7 @@
 			<button>
 				<image resource="main_button_special"/>
 				<placement x="%advanced_main_button_special_x%" y="%advanced_main_button_special_y%"/>
-				<action function="page">pbrp_special</action>
+				<action function="page">special_setting</action>
 			</button>
 
 			<listbox style="advanced_listbox">
@@ -4907,7 +4907,6 @@
 
 			<slider>
 				<text>{@swipe_part_sd=Swipe to Partition}</text>
-				<action function="page">partsdcardaction</action>
 				<actions>
 					<action function="set">tw_back=partsdcard</action>
 					<action function="set">tw_action=partitionsd</action>

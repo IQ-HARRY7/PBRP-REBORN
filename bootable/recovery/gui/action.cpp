@@ -41,6 +41,7 @@
 #include <string>
 #include <sstream>
 #include <fstream>
+#include <algorithm>
 #include "../partitions.hpp"
 #include "../twrp-functions.hpp"
 #include "../twrpRepacker.hpp"

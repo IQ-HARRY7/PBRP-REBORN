@@ -296,7 +296,7 @@ func globalFlags(ctx android.BaseContext) []string {
 		cflags = append(cflags, "-DAB_OTA_UPDATER=1")
 	}
 
-	// PBRP REBORN torch flags exported from pbVarsPlugin / twrpVarsPlugin
+	// PBRP REBORN torch flags exported via twrpVarsPlugin (pbrp_soong_config.mk)
 	if torchPath := getMakeVars(ctx, "PB_TORCH_PATH"); torchPath != "" {
 		cflags = append(cflags, "-DPB_TORCH_PATH=\""+torchPath+"\"")
 	}
