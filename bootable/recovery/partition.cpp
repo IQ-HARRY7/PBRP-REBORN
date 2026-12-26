@@ -2188,7 +2188,8 @@ bool TWPartition::Backup(PartitionSettings *part_settings, pid_t *tar_fork_pid) 
 }
 
 bool TWPartition::Restore(PartitionSettings *part_settings) {
-  	if (DataManager::GetIntValue(FOX_RUN_SURVIVAL_BACKUP) != 1) {
+	if (DataManager::GetIntValue(FOX_RUN_SURVIVAL_BACKUP) != 1 &&
+	    DataManager::GetIntValue(PB_RUN_SURVIVAL_BACKUP) != 1) {
 	    TWFunc::GUI_Operation_Text(TW_RESTORE_TEXT, Display_Name, gui_parse_text("{@restoring_hdr}"));
 	    LOGINFO("Restore filename is: %s/%s\n", part_settings->Backup_Folder.c_str(), Backup_FileName.c_str());
 	}
@@ -2943,7 +2944,8 @@ bool TWPartition::Backup_Tar(PartitionSettings *part_settings, pid_t *tar_fork_p
 bool TWPartition::Backup_Image(PartitionSettings *part_settings) {
 	string Full_FileName, adb_file_name;
 
-  	if (DataManager::GetIntValue(FOX_RUN_SURVIVAL_BACKUP) != 1) {
+	if (DataManager::GetIntValue(FOX_RUN_SURVIVAL_BACKUP) != 1 &&
+	    DataManager::GetIntValue(PB_RUN_SURVIVAL_BACKUP) != 1) {
 	   TWFunc::GUI_Operation_Text(TW_BACKUP_TEXT, Display_Name, gui_parse_text("{@backing}"));
 	    gui_msg(Msg("backing_up=Backing up {1}...")(Backup_Display_Name));
 	}
@@ -3078,7 +3080,8 @@ exit:
 bool TWPartition::Backup_Dump_Image(PartitionSettings *part_settings) {
 	string Full_FileName, Command;
 
-  	if (DataManager::GetIntValue(FOX_RUN_SURVIVAL_BACKUP) != 1) {
+	if (DataManager::GetIntValue(FOX_RUN_SURVIVAL_BACKUP) != 1 &&
+	    DataManager::GetIntValue(PB_RUN_SURVIVAL_BACKUP) != 1) {
 	   TWFunc::GUI_Operation_Text(TW_BACKUP_TEXT, Display_Name, gui_parse_text("{@backing}"));
 	   gui_msg(Msg("backing_up=Backing up {1}...")(Backup_Display_Name));
 	}
