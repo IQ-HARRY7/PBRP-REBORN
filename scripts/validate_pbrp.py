@@ -373,6 +373,25 @@ def check_host_compile_and_tests():
             fail(f"keycheck.c compile failed: {kc_res.stderr.strip()}")
 
 
+def check_docs():
+    print("\n9. Documentation link checks")
+    required_docs = [
+        "docs/01_architecture.md",
+        "docs/02_source_provenance.md",
+        "docs/03_feature_migration.md",
+        "docs/04_build_variables.md",
+        "docs/05_vendor_utils_and_heart.md",
+        "docs/06_licensing_and_attribution.md",
+        "docs/07_build_guide.md",
+        "docs/08_known_limitations.md",
+    ]
+    for rel in required_docs:
+        if os.path.isfile(os.path.join(REPO, rel)):
+            ok(f"Doc present: {rel}")
+        else:
+            fail(f"Missing required doc: {rel}")
+
+
 def main():
     print(f"PBRP REBORN Validation Suite — {REPO}")
     check_manifests()
@@ -383,6 +402,7 @@ def main():
     check_patches()
     check_licenses()
     check_host_compile_and_tests()
+    check_docs()
 
     print("\n=== SUMMARY ===")
     print(f"Passed:   {len(PASSED)}")
