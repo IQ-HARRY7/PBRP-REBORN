@@ -1,4 +1,4 @@
-name: Validate PBRP REBORN Integration
+name: Static Validate PBRP REBORN
 
 on:
   push:
@@ -6,22 +6,11 @@ on:
   pull_request:
 
 jobs:
-  validate:
+  static-validate:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify host toolchain
-        run: |
-          uname -a
-          python3 --version
-          g++ --version | head -n1
-          gcc --version | head -n1
-          bash --version | head -n1
-
-      - name: Run PBRP validation suite
+      - name: Run static-only PBRP validation suite (no build)
         run: python3 scripts/validate_pbrp.py
-
-      - name: Run git diff whitespace check
-        run: git diff --check

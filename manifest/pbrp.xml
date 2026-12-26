@@ -12,9 +12,11 @@
           removing the reference Xiaomi device trees (mondrian, sm84xx-common)
           included in OrangeFox's fox.xml. Users add their own device tree via
           .repo/local_manifests/.
-       2. Document pinned upstream baselines verified during bring-up.
-       3. Overlay pbrp/vendor_pb, pbrp/vendor_utils, pbrp/recovery_layer, and
-          apply pbrp/patches/* via scripts/pbrp_sync.sh.
+       2. Remove OrangeFox's upstream bootable/recovery project entry because
+          PBRP REBORN provides the complete integrated bootable/recovery/,
+          vendor/pb/, and vendor/utils/ trees directly in this repository
+          (wired into the workspace by scripts/pbrp_sync.sh).
+       3. Record exact verified upstream baseline revisions.
 
      Copyright (C) 2026 PBRP REBORN Contributors
      Upstream OrangeFox manifest retains its original ownership and attribution.
@@ -25,17 +27,21 @@
     <remove-project name="device/sm84xx-common" />
 
     <!--
-         NOTE: Optional upstream QCOM/device trees (e.g. device/qcom/twrp-common)
-         remain available in twrp-default.xml for devices that require them,
-         without embedding any single OEM device tree into the default build.
+         NOTE: bootable/recovery, vendor/pb, and vendor/utils are maintained
+         directly inside https://github.com/IQ-HARRY7/PBRP-REBORN (branch:
+         android-16.0) as the unified PBRP project layer, and are mounted/linked
+         into the synced Android 16 workspace by scripts/pbrp_sync.sh.
+         Unmodified AOSP android-16.0.0_r1 and OrangeFox fox_16.0 foundation
+         repositories (~360 projects) continue to sync directly from upstream.
 
          Exact verified upstream revisions (recorded 2026-12-26):
-           OrangeFox/bootable/Recovery      fox_16.0  39d5a53cea572de18dbbfe0de0e19081287e4d20
+           OrangeFox/bootable/Recovery      fox_16.0  39d5a53cea572de18dbbfe0de0e19081287e4d20  (integrated in bootable/recovery/)
            OrangeFox/vendor/recovery        main      1998cfcaca9bb247ea20d587e565676faa281de9
            OrangeFox/vendor/twrp            fox_16.0  3e0b71f4d1f624f7ea462507a1b974d80cc65627
-           OrangeFox/build/make             fox_16.0  2709bd0baf0b2ae2299b5f5654bf5e1b46a26370
+           OrangeFox/build/make             fox_16.0  2709bd0baf0b2ae2299b5f5654bf5e1b46a26370  (patched via patches/build_make/)
            OrangeFox/build/soong            fox_16.0  6dc77879464584ef3f178cae622134ed0bf19e1e
            OrangeFox/bionic                 fox_16.0  33fcbd9974be3b3b2899a484f8c0cb8dfa2d5e82
+           OrangeFox/cts                    fox_16.0  3351fa64bba952382e6727cda63501ed247fe6c0
            OrangeFox/system/core            fox_16.0  566bd81496cb8e99b2739d32397254153c43edd1
            OrangeFox/system/extras          fox_16.0  3a9f3a49acd8469faa7999800f4cfc0b2ed75ffa
            OrangeFox/system/libhidl         fox_16.0  9bb79519173ff86773dfd144172bcd789fc88e01

@@ -11,26 +11,25 @@ __pycache__/
 *.py[cod]
 .venv/
 
-# Build outputs
-out/
-BUILDS/
-*.img
-*.cpio
-*.zip
-!pbrp/vendor_utils/pb_tools.json
+# Build outputs (top-level only so AOSP recovery test fixtures remain tracked)
+/out/
+/BUILDS/
+/*.img
+/*.cpio
+/*.zip
 
 # Host test binaries
-tests/test_pbfun
-pbrp/vendor_utils/keycheck/keycheck
+/tests/test_pbfun
+/vendor/utils/keycheck/keycheck
 
 # Local repo / upstream audit checkouts
-.repo/
-.upstream/
+/.repo/
+/.upstream/
 pb_devices.cache.json
 
-# Secrets / credentials
-*.pk8
-*.pem
-*.keystore
-*.jks
-.env
+# Personal secrets / local env (preserve AOSP test keys inside bootable/recovery/tests/)
+/.env
+/*.pk8
+/*.pem
+/*.keystore
+/*.jks

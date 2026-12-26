@@ -1,0 +1,92 @@
+# PBRP REBORN — Change Record
+
+This file is the durable, chronological engineering record of **PBRP REBORN** (`https://github.com/IQ-HARRY7/PBRP-REBORN.git`), targeting **Android 16+** on top of the verified **OrangeFox Recovery `fox_16.0`** foundation using **PitchBlack Recovery Project `android-14.0`** as the functional reference for PBRP-specific behaviour.
+
+Per `PBRP_REBORN_EXECUTION_DIRECTIVE.md`, every meaningful modification, port, exclusion, license decision, and validation result is recorded here. Earlier entries are never rewritten to hide intermediate decisions; corrections are appended as dated entries.
+
+---
+
+## Baseline Provenance (Verified 2026-12-26)
+
+| Source | Repository | Branch | Exact Commit SHA |
+|---|---|---|---|
+| OrangeFox Manifest | `https://gitlab.com/OrangeFox/Manifest.git` | `fox_16.0` | `57c0eb5f6bba9474940d4009cb54388af89ad716` |
+| OrangeFox Recovery | `https://gitlab.com/OrangeFox/bootable/Recovery.git` | `fox_16.0` | `39d5a53cea572de18dbbfe0de0e19081287e4d20` |
+| OrangeFox vendor/recovery | `https://gitlab.com/OrangeFox/vendor/recovery.git` | `main` | `1998cfcaca9bb247ea20d587e565676faa281de9` |
+| OrangeFox vendor/twrp | `https://gitlab.com/OrangeFox/vendor/twrp.git` | `fox_16.0` | `3e0b71f4d1f624f7ea462507a1b974d80cc65627` |
+| OrangeFox build/make | `https://gitlab.com/OrangeFox/build/make.git` | `fox_16.0` | `2709bd0baf0b2ae2299b5f5654bf5e1b46a26370` |
+| PBRP Manifest (ref) | `https://github.com/PitchBlackRecoveryProject/manifest_pb.git` | `android-14.0` | `64fd80912e957bf3fb8cc373f4d1b63684b499bc` |
+| PBRP Recovery (ref) | `https://github.com/PitchBlackRecoveryProject/android_bootable_recovery.git` | `android-14.0` | `4ea56986534da92b29c73ea1907e10e3c0d5ef50` |
+| PBRP vendor_pb (ref) | `https://github.com/PitchBlackRecoveryProject/vendor_pb.git` | `pb-14.0` | `2124e85c72c4d4ff9ef18a7303950d0480257e34` |
+| PBRP vendor_utils (ref) | `https://github.com/PitchBlackRecoveryProject/vendor_utils.git` | `pb` | `7876c9ba174dffd5acb7079da666998a423cee52` |
+
+---
+
+## 2026-12-26 — Entry 001: Initial Overlay, Manifest, Docs, and CI Baseline
+
+- **Component / subsystem**: Repository scaffold, `manifest/`, `pbrp/vendor_pb/`, `pbrp/vendor_utils/`, `pbrp/recovery_layer/`, `pbrp/patches/`, `scripts/`, `tests/`, `.github/workflows/validate.yml`, `docs/`.
+- **Commits**: `003bf3e`, `ce846d6`, `b594a8c`, `696f8fd`, `266cfbd` on branch `android-16.0`.
+- **What changed**:
+  - Imported verified OrangeFox `fox_16.0` manifest files (`default.xml`, `twrp-default.xml`, `fox.xml`, `remove-minimal.xml`) and added `manifest/pbrp.xml` removing Xiaomi `device/mondrian` and `device/sm84xx-common` from default sync.
+  - Added `pbrp/vendor_pb/` (`BoardConfigPb.mk`, `BoardConfigSoong.mk`, `pbrp_vars_compat.mk` with 126 `PB_* -> FOX_*/OF_*` mappings, `pbrp_soong_config.mk`, `common.mk`, `packages.mk`, `version.mk`, `sepolicy/`, `vendorsetup.sh`).
+  - Added `pbrp/vendor_utils/` (modernized `build/tasks/pbrp.mk`, `updater/update-binary` with `init_boot` support, `keycheck/` with `#include <time.h>`, offline-safe `pb_devices.py`, isolated `pb_tools.json` + `scripts/fetch_pbrp_tools.sh`).
+  - Added `pbrp/recovery_layer/` (modernized `pbfun.{hpp,cpp}`, `pb_compat.hpp`, `pbrp_branding.mk`, sanitized 5 PBRP theme XMLs) and minimal patches against `OrangeFox/bootable/Recovery` and `OrangeFox/build/make`.
+  - Added `docs/01_architecture.md` .. `docs/08_known_limitations.md`, `LICENSE`, `NOTICE`, `README.md`.
+- **Why**: Initial bring-up of PBRP configuration layer, manifest, and documentation.
+- **Validation (historical)**: `python3 scripts/validate_pbrp.py` passed 58/58 checks (note: that earlier run included host-side `g++`/`gcc` checks prior to the explicit no-local-build directive in `PBRP_REBORN_EXECUTION_DIRECTIVE.md`; all subsequent validation runs in this repo strictly exclude local compilation). GitHub Actions CI run on `696f8fd` passed in 17s.
+- **Deficiency identified / correction required**: The initial milestone placed only an overlay/patchset under `pbrp/` rather than the actual `bootable/recovery/`, `vendor/pb/`, and `vendor/utils/` source trees, omitted PBRP's full `gui/theme/` binary/language assets (161 PNGs, 7 TTFs, 22 additional translation XMLs), and had not yet ported PBRP's `gui/action.cpp`, `data.cpp`, `twrp.cpp`, `twrp-functions.{cpp,hpp}`, and remaining recovery-core hooks. Entry 002+ addresses these directly per `PBRP_REBORN_EXECUTION_DIRECTIVE.md`.
+
+---
+
+## 2026-12-26 — Entry 002: Pre-Modification Directive Alignment & Full Tree Plan
+
+- **Component / subsystem**: Root governance records (`PBRP_REBORN_CHANGELOG.md`, `PBRP_REBORN_STATUS.md`).
+- **What changed**: Created `PBRP_REBORN_CHANGELOG.md` and `PBRP_REBORN_STATUS.md` prior to integrating the full `bootable/recovery/`, `vendor/pb/`, and `vendor/utils/` trees.
+- **Why**: Required by `PBRP_REBORN_EXECUTION_DIRECTIVE.md` Section 11 and Section 16 (create changelog and status before substantive source modifications).
+- **Local build policy change**: Enforcing **zero local builds** (no `make`, `m`, `mka`, `ninja`, `gcc`, `g++`, `clang` execution). Updating `scripts/validate_pbrp.py` to static-only checks by default.
+- **Architectural decision (documented per Directive Section 8)**: Because `https://github.com/IQ-HARRY7/PBRP-REBORN.git` is the single authorized destination repository and PBRP's customized recovery (`bootable/recovery`), `vendor/pb`, and `vendor/utils` must be directly inspectable, maintainable, and sync-ready without requiring multiple new GitHub repos, the real integrated `bootable/recovery/`, `vendor/pb/`, and `vendor/utils/` trees will live directly at the top level of this repository, while unmodified AOSP `android-16.0.0_r1` and OrangeFox `fox_16.0` supporting repositories (~360 projects) continue to be synced reproducibly from upstream via `manifest/` and `scripts/pbrp_sync.sh`.
+- **Related commit**: *(committed together with Entry 003 below)*
+
+---
+
+## 2026-12-26 — Entry 003: Full Integrated `bootable/recovery/`, Complete PBRP Theme, C++ Ports, and Standard Top-Level Layout
+
+- **Component / subsystem**: `bootable/recovery/`, `vendor/pb/`, `vendor/utils/`, `manifest/pbrp.xml`, `patches/build_make/`, `scripts/pbrp_sync.sh`, `scripts/validate_pbrp.py`, `.github/workflows/validate.yml`, `.gitignore`, `README.md`, and root governance docs.
+- **Original source & baseline revisions**:
+  - `OrangeFox/bootable/Recovery` (`fox_16.0` @ `39d5a53cea572de18dbbfe0de0e19081287e4d20`) — full recovery foundation (37 MB excl. `.git`).
+  - `PitchBlackRecoveryProject/android_bootable_recovery` (`android-14.0` @ `4ea56986534da92b29c73ea1907e10e3c0d5ef50`) — exhaustive scan of all 21 PBRP-referencing files + full `gui/theme/` (196 files: 161 PNGs, 7 TTFs, 27 XMLs incl. 23 languages, `OFL.txt`).
+  - `PitchBlackRecoveryProject/vendor_pb` (`pb-14.0` @ `2124e85c72c4d4ff9ef18a7303950d0480257e34`).
+  - `PitchBlackRecoveryProject/vendor_utils` (`pb` @ `7876c9ba174dffd5acb7079da666998a423cee52`).
+- **What changed**:
+  1. **Full `bootable/recovery/` integrated**: Replaced patch-only overlay with the complete Android 16 `bootable/recovery/` tree built on verified OrangeFox `fox_16.0` (retaining `fox_fifo/`, `orangefox.*`, `libfoxui`, `crypto/`, `install/`, `minuitwrp/`, `twrpinstall/`, `NOTICE`, and all original copyright headers).
+  2. **Complete authentic PBRP `gui/theme/` integrated**: Replaced OrangeFox's `gui/theme/` with all 196 files from PBRP `android-14.0` (`portrait_hdpi/images/` 161 PNGs, `common/fonts/` 7 TTFs + `OFL.txt`, all 23 language XMLs, `portrait.xml`, `ui.xml`, `splash.xml`, `extras.xml`). Fixed all 6 invalid XML 1.0 files (`ui.xml` header/bare `&`/`Profeject`/`<xmlfile>` -> FoxUiEngine `<xml name="/twres/...">`, `splash.xml` bare `&`, `extras.xml` header/bare `&`, `portrait.xml` header/`<contitions>`/`pb_inlclude_*`, `en.xml` `</strings>`/`pb_inlclude_*`, `de.xml` missing space in `"install_reboot"version="2"`). Confirmed zero `OrangeFox` branding strings across all 27 theme XMLs, and all font & image refs in `ui.xml` exist on disk.
+  3. **Heart of PBRP & branding integrated**: Placed `pbfun.hpp`, `pbfun.cpp` (modernized `PBFunc::patchAVB`), `pb_compat.hpp`, `pbrp_branding.mk` (with `PB_TORCH_MAX_BRIGHTNESS` typo fix), `NOTICE.pbrp`, and `NOTICE.orangefox` directly in `bootable/recovery/`.
+  4. **PBRP C++ & build-file ports applied directly in `bootable/recovery/`**:
+     - `Android.mk`: compiles `pbfun.cpp`.
+     - `orangefox.mk`: `-include $(LOCAL_PATH)/pbrp_branding.mk`.
+     - `orscmd/Android.mk`: adds `PB_MAIN_BUILD` cflag (`-OFFICIAL`/`-BETA`/`-UNOFFICIAL`).
+     - `variables.h`: `#if __has_include("pb_compat.hpp")` include.
+     - `gui/libfoxui_defaults.go`: exports `PB_TORCH_PATH` and `PB_TORCH_MAX_BRIGHTNESS` (`-DPB_MAX_BRIGHT_VALUE`).
+     - `gui/gui.cpp`: stores `pb_current_page` during ORS; checks `/PBRP/theme/ui.zip` before fallback theme paths.
+     - `gui/pages.cpp`: checks `/PBRP/theme/ui.zip` before `/theme/ui.zip` on `RunReload()`.
+     - `gui/objects.hpp` & `gui/action.cpp`: declared, registered, and implemented `exten`, `flush_up_console`, `change_root` (safe Android 16 dynamic-partition handler preserving `PB_MOUNT_SYSTEM_AS_ROOT`), `change_terminal` (delegating `cd ` to `changeterminal`), `change_codename`, `getprop`, and threaded `readfile`; updated `copylog` to save under `<storage>/PBRP/logs/` and honor `pb_include_logcat_logging` / `pb_include_dmesg_logging`; updated `screenshotImpl` to save `Screenshot_PBRP_%Y-%m-%d-%H-%M-%S.png` under `<storage>/PBRP/Screenshots/`; updated `flashlightImpl` to honor `PB_TORCH_PATH`, `PB_MAX_BRIGHT_VALUE`, `pb_bright_value`, `pb_torch_on`, `pb_torch_brightness_slider`, and `pb_flashlight_theme_support`.
+     - `data.cpp`: initializes all PBRP runtime constants and defaults (`pb_home_path`, `PB_SURVIVAL_FOLDER_VAR`, `PB_SURVIVAL_BACKUP_NAME`, `PB_ACTUAL_BUILD_VAR`, `PB_TMP_SCRIPT_DIR`, `PB_COMPATIBILITY_DEVICE`, `PB_INSTALL_PREBUILT_ZIP`, `PB_CALL_DEACTIVATION`, `PB_DISABLE_SECURE_BOOT`, `PB_ADVANCED_STOCK_REPLACE`, `pb_bright_value`, `pb_torch_on`, `pb_include_logs_after_flash`, `PB_INCLUDE_DMESG_LOGGING`, `PB_INCLUDE_LOGCAT_LOGGING`, `pb_torch_brightness_slider`).
+     - `twrp-functions.hpp` & `twrp-functions.cpp`: added safe `TWFunc::getprop()` wrapping `TWFunc::Fox_Property_Get()` (eliminates legacy shell concatenation).
+     - `twrp.cpp`: sets `ro.pb.version`, `ro.pb.device`, `pb_ver`, `pb_info`, `pb_device_manufacturer`, `pb_device`, `pb_device_name`, `pb_maintainer`, `pb_build`, writes `/sdcard/PBRP/pbrp.info` when writable, and updates startup banner to PitchBlack Recovery Project (crediting the OrangeFox foundation).
+     - `openrecoveryscript.cpp`: honors `PB_DISABLE_REBOOT_OTA` alongside `FOX_DISABLE_OTA_AUTO_REBOOT`.
+     - `twrpinstall/twinstall.cpp`: bridges `PB_INSTALL_PREBUILT_ZIP`, `PB_TREBLE_COMP`, and `PB_INCREMENTAL_PACKAGE` into OrangeFox's existing install/OTA/Treble engine so PBRP UI toggles control real runtime behaviour.
+  5. **Standard top-level layout**: Promoted `pbrp/vendor_pb/` -> `vendor/pb/`, `pbrp/vendor_utils/` -> `vendor/utils/`, `pbrp/patches/build_make/` -> `patches/build_make/`, and removed redundant `pbrp/`.
+  6. **Manifest, sync, `.gitignore`, CI, and governance docs**:
+     - Updated `manifest/pbrp.xml` and `scripts/pbrp_sync.sh` (adds `--symlink` mode) to link/copy `bootable/recovery`, `vendor/pb`, and `vendor/utils` directly from this repo.
+     - Scoped `.gitignore` patterns to top-level paths so AOSP recovery test fixtures inside `bootable/recovery/` remain tracked.
+     - Rewrote `scripts/validate_pbrp.py` and `.github/workflows/validate.yml` to be **strictly static-only** (zero `make`, `mka`, `ninja`, `gcc`, `g++`, `clang` execution) while expanding checks across layout, all 27 theme XMLs, font/image assets, C++ action wiring, `PB_*` bridge, `bash -n`, `py_compile`, JSON, `build/make` patch, licenses, and governance docs.
+     - Created `PBRP_REBORN_ARCHITECTURE.md`, `PBRP_REBORN_SOURCE_SETUP.md`, and `PBRP_REBORN_LICENSE_AUDIT.md`, and updated `README.md`.
+- **Why**: To deliver the actual integrated PBRP Android 16+ `bootable/recovery/`, `vendor/pb/`, and `vendor/utils/` source tree per `PBRP_REBORN_EXECUTION_DIRECTIVE.md` instead of a patch-only overlay.
+- **Behaviour before vs after**: Previously only a 4-hunk patch, 5 theme XMLs, and overlay dirs existed; now the full `bootable/recovery/` tree, authentic 196-file PBRP theme, all audited PBRP C++ actions/defaults/bridges, and top-level `vendor/pb/` + `vendor/utils/` are integrated and static-validated.
+- **License/attribution handling**: Retained all upstream AOSP, TWRP, OrangeFox, PBRP, CyanogenMod, and font notices; documented font-pack license verification follow-up and excluded `PBRP/tools/*.zip` + `updater/awk` in `PBRP_REBORN_LICENSE_AUDIT.md`.
+- **Deliberate exclusions / follow-ups**:
+  - `partition.cpp` (`PB_RUN_SURVIVAL_BACKUP` quiet logging) and `partitionmanager.cpp` / `twrpTar.cpp` cosmetic guards: deferred until full Android 16 `x86_64` build verification because OrangeFox's `fox_16.0` OTA survival path (`TWinstall_Run_OTA_BAK`) already handles dynamic partitions.
+  - Local compilation/builds were **not** executed per Section 9 of `PBRP_REBORN_EXECUTION_DIRECTIVE.md`.
+  - Prebuilt `vendor_utils/PBRP/tools/*.zip` archives and `updater/awk` remain excluded pending license/checksum audit.
+- **Validation**: `python3 scripts/validate_pbrp.py` (static-only; zero compiler invocations) — see final commit output.
+- **Related commit**: *(recorded in next commit / status update)*
