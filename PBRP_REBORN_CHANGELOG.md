@@ -89,4 +89,4 @@ Per `PBRP_REBORN_EXECUTION_DIRECTIVE.md`, every meaningful modification, port, e
   - Local compilation/builds were **not** executed per Section 9 of `PBRP_REBORN_EXECUTION_DIRECTIVE.md`.
   - Prebuilt `vendor_utils/PBRP/tools/*.zip` archives and `updater/awk` remain excluded pending license/checksum audit.
 - **Validation**: `python3 scripts/validate_pbrp.py` (static-only; zero compiler invocations) — see final commit output.
-- **Related commit**: *(recorded in next commit / status update)*
+- **Related commit**: `962adaf` (manifest/ci/docs), `f30e732` (vendor/patches promotion), `3fd2169` (full integrated `bootable/recovery/` — 1,977 tracked files).

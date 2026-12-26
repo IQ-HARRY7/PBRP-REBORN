@@ -35,8 +35,11 @@
 
 ## Previous Commits (`android-16.0`)
 
-- `003bf3e` — `manifest: add verified OrangeFox fox_16.0 base and PBRP 16.0 overlay`
-- `ce846d6` — `vendor: port PBRP vendor_pb, PB_* compatibility bridge, and vendor_utils`
-- `b594a8c` — `recovery: port Heart of PBRP (pbfun), FoxUiEngine theme XMLs, and minimal patches`
-- `696f8fd` — `ci/docs: add sync script, validation suite, CI workflow, and bring-up docs`
+- `962adaf` — `manifest/ci/docs: update sync, static-only validation, and governance records`
+- `f30e732` — `vendor: promote vendor/pb, vendor/utils, and build/make patch to top-level paths`
+- `3fd2169` — `recovery: integrate full fox_16.0 bootable/recovery with PBRP C++ ports and theme`
 - `266cfbd` — `docs/ci: add build guide and verify required docs in validation suite`
+- `696f8fd` — `ci/docs: add sync script, validation suite, CI workflow, and bring-up docs`
+- `b594a8c` — `recovery: port Heart of PBRP (pbfun), FoxUiEngine theme XMLs, and minimal patches`
+- `ce846d6` — `vendor: port PBRP vendor_pb, PB_* compatibility bridge, and vendor_utils`
+- `003bf3e` — `manifest: add verified OrangeFox fox_16.0 base and PBRP 16.0 overlay`
