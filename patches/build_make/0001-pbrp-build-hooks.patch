@@ -1,6 +1,8 @@
+diff --git a/core/config.mk b/core/config.mk
+index b14877a..c4020ee 100644
 --- a/core/config.mk
 +++ b/core/config.mk
-@@ -481,6 +481,12 @@
+@@ -481,6 +481,12 @@ endif
  # OrangeFox: bridge OF_* feature flags into the twrpVarsPlugin Soong namespace.
  # Kept in vendor/recovery so the upstream TWRP config stays untouched; must run
  # after BoardConfigTWRP.mk above (which creates the namespace).
@@ -13,9 +15,23 @@
  ifneq ($(wildcard vendor/recovery/orangefox_soong_config.mk),)
  include vendor/recovery/orangefox_soong_config.mk
  endif
+diff --git a/envsetup.sh b/envsetup.sh
+index 636b01b..1d9719b 100644
 --- a/envsetup.sh
 +++ b/envsetup.sh
-@@ -1175,6 +1175,10 @@
+@@ -1168,6 +1168,11 @@ addcompletions
+ export ANDROID_BUILD_TOP=$(gettop)
+ 
+ . $ANDROID_BUILD_TOP/vendor/twrp/build/envsetup.sh
++# PBRP REBORN: re-source PBRP shell helpers after vendor/twrp/build/envsetup.sh
++# so breakfast() supports pb_<device> targets without being overwritten.
++if [ -f "$ANDROID_BUILD_TOP/vendor/pb/build/envsetup.sh" ]; then
++    . "$ANDROID_BUILD_TOP/vendor/pb/build/envsetup.sh"
++fi
+ 
+ #
+ # Darth9
+@@ -1175,6 +1180,10 @@ export ANDROID_BUILD_TOP=$(gettop)
  function orangefox_envsetup() {
  
      export FOX_MANIFEST_ROOT=$(gettop)
