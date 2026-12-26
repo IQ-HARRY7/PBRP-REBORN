@@ -1,0 +1,28 @@
+--- a/core/config.mk
++++ b/core/config.mk
+@@ -481,6 +481,12 @@
+ # OrangeFox: bridge OF_* feature flags into the twrpVarsPlugin Soong namespace.
+ # Kept in vendor/recovery so the upstream TWRP config stays untouched; must run
+ # after BoardConfigTWRP.mk above (which creates the namespace).
++# PBRP REBORN: bridge PB_* feature flags into OF_*/FOX_* and twrpVarsPlugin
++# before orangefox_soong_config.mk runs. Leaves vendor/twrp untouched.
++ifneq ($(wildcard vendor/pb/config/pbrp_soong_config.mk),)
++include vendor/pb/config/pbrp_soong_config.mk
++endif
++
+ ifneq ($(wildcard vendor/recovery/orangefox_soong_config.mk),)
+ include vendor/recovery/orangefox_soong_config.mk
+ endif
+--- a/envsetup.sh
++++ b/envsetup.sh
+@@ -1175,6 +1175,10 @@
+ function orangefox_envsetup() {
+ 
+     export FOX_MANIFEST_ROOT=$(gettop)
++    # PBRP REBORN: allow PB_BUILD_DEVICE as the primary build device selector
++    if [ -n "$PB_BUILD_DEVICE" ] && [ -z "$FOX_BUILD_DEVICE" ]; then
++        export FOX_BUILD_DEVICE="$PB_BUILD_DEVICE"
++    fi
+ 
+     if [ -z "$NOT_ORANGEFOX" ]; then
+        if [ ! -f $FOX_MANIFEST_ROOT/bootable/recovery/orangefox_defaults.go -a ! -f $FOX_MANIFEST_ROOT/bootable/recovery/orangefox.mk ]; then
