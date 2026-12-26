@@ -150,4 +150,24 @@ Per `PBRP_REBORN_EXECUTION_DIRECTIVE.md`, every meaningful modification, port, e
   - Full shallow 413-project upstream sync (`--depth=1 -c -j3 --no-clone-bundle --no-tags --force-sync`): `SYNC_RC=0`, `PIN_RC=0`, `32m04s`, `81G` (`74G` free), `413/413` pinned to 40-char SHAs, `0` missing dirs, `0` HEAD mismatches, `13/13` linkfiles valid, `31/31` required deps present, `build/make` patch `git apply --check` OK inside synced workspace.
   - Synced-workspace package scan: `14/20` standalone modules found + `lsof` via `external/toybox/Android.bp:336`; `5` (`htop`, `mount.exfat`, `openvpn`, `powertop`, `vim`) absent in minimal manifest (inherited verbatim from `vendor/twrp/config/packages.mk`, covered by `ALLOW_MISSING_DEPENDENCIES=true`). `system/extras/libfscrypt/Android.bp` verified `recovery_available: true`.
   - Local compilation: **not performed** (strictly prohibited).
-- **Related commits**: `069fb30`, `15b6ead`, `6dff57e` (plus final doc commit) on `fix/manifest-native-source-integration`.
+- **Related commits**: `069fb30`, `15b6ead`, `6dff57e`, `521231d` on `fix/manifest-native-source-integration` ([PR #1](https://github.com/IQ-HARRY7/PBRP-REBORN/pull/1)).
+
+---
+
+## 2026-12-26 — Entry 006: Full `bootable/recovery/` Recheck, Obsolete `docs/` Removal & `README.md` Build Guide
+
+- **Full `bootable/recovery/` delta audit** (all 18 modified files vs `fox_16.0` + 6 added files + all 27 theme XMLs):
+  - `bootable/recovery/gui/action.cpp`: added missing explicit `#include <algorithm>` for `std::remove()` in `change_codename()`.
+  - `bootable/recovery/orscmd/Android.mk`: removed duplicate `-DPB_MAIN_BUILD` block (already emitted by `orangefox.mk` → `pbrp_branding.mk`).
+  - `bootable/recovery/gui/libfoxui_defaults.go`: updated stale `pbVarsPlugin` comment to `twrpVarsPlugin`.
+  - `bootable/recovery/gui/theme/common/portrait.xml`: fixed broken page target `pbrp_special` → `special_setting` (line 4594) and removed stray broken `<action function="page">partsdcardaction</action>` above `<actions>` (line 4910).
+  - `bootable/recovery/gui/theme/common/languages/pl.xml`: replaced 3 missing `RobotoCondensed-Regular.ttf` overrides with `Roboto_Regular.ttf`.
+  - `bootable/recovery/gui/theme/common/languages/{es,ko,ru}.xml`: replaced legacy `pbrp.ml/docs/tools` URL in `pb_tools_info` with accurate not-bundled guidance.
+  - `bootable/recovery/gui/theme/portrait_hdpi/extras.xml`: removed unused stray `_install_built_in_zip=1`.
+- **Markdown cleanup & `README.md` rewrite**:
+  - Removed obsolete Entry 001 `docs/01_architecture.md`..`docs/08_known_limitations.md` (which referenced removed `pbrp/` overlay paths and outdated `"Pending Stage 2"` / `"Compliant"` claims).
+  - Updated stale `docs/` comments in `vendor/pb/config/pbrp_vars_compat.mk` and `vendor/utils/scripts/fetch_pbrp_tools.sh`.
+  - Rewrote `README.md` with complete sync instructions (script + manual), host requirements, device-tree layout & `AndroidProducts.mk`/`pb_<codename>.mk`/`BoardConfig.mk` templates, and exact `x86_64` build commands.
+  - Trimmed redundant boilerplate in `PBRP_REBORN_SOURCE_SETUP.md` and updated `PBRP_REBORN_STATUS.md` and `PBRP_REBORN_UI_FEATURE_MATRIX.md`.
+- **Minor non-blocking note**: `gui/theme/portrait_hdpi/ui.xml:9` references `<preview>preview.png</preview>` (absent in `portrait_hdpi/images/`; affects custom-theme ZIP preview only).
+- **Local compilation**: **not performed**.

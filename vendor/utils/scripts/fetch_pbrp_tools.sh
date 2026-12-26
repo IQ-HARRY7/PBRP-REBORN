@@ -7,7 +7,7 @@ set -euo pipefail
 # Optional helper to fetch external PBRP flashable tool archives defined in
 # pb_tools.json into vendor/utils/PBRP/tools/. These third-party archives are
 # intentionally NOT vendored in Git pending per-archive license and checksum
-# verification (see docs/06_licensing_and_attribution.md).
+# verification (see PBRP_REBORN_LICENSE_AUDIT.md).
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TOOLS_JSON="${SCRIPT_DIR}/pb_tools.json"

@@ -140,6 +140,33 @@ def check_theme_and_actions():
             fail(f"ui.xml include missing target: {name}")
     ok("All ui.xml <xml> includes resolve")
 
+    # Check language XML font overrides & legacy dead URLs
+    font_dir = os.path.join(tdir, "common/fonts")
+    for lp in sorted(glob.glob(os.path.join(tdir, "common/languages/*.xml"))):
+        ltxt = open(lp, "r", encoding="utf-8").read()
+        if "pbrp.ml" in ltxt.lower():
+            fail(f"Legacy pbrp.ml URL in {os.path.basename(lp)}")
+        lr = ET.fromstring(ltxt)
+        for fn_el in lr.findall(".//resource[@type='fontoverride']"):
+            fn_attr = fn_el.attrib.get("filename", "")
+            if fn_attr and not os.path.isfile(os.path.join(font_dir, fn_attr)):
+                fail(f"Missing language fontoverride {fn_attr} in {os.path.basename(lp)}")
+    ok("All language XML font overrides exist and have no legacy pbrp.ml URLs")
+
+    # Check all internal <action function="page"> targets resolve to a real <page>
+    theme_roots = [ET.parse(os.path.join(tdir, rel)).getroot() for rel in ("portrait_hdpi/ui.xml", "common/portrait.xml", "portrait_hdpi/extras.xml", "portrait_hdpi/splash.xml")]
+    defined_pages = {n.attrib["name"] for r in theme_roots for n in r.findall(".//pages/page") if "name" in n.attrib}
+    bad_pages = sorted({
+        el.text.strip()
+        for r in theme_roots
+        for el in r.iter("action")
+        if el.attrib.get("function") == "page" and el.text and "%" not in el.text and el.text.strip() not in defined_pages
+    })
+    if bad_pages:
+        fail(f"Unresolved XML page targets: {bad_pages}")
+    else:
+        ok(f"All XML <action function='page'> targets resolve across {len(defined_pages)} pages")
+
     # End-to-end XML action & tw_action/tw_action2 resolution against action.cpp
     act_cpp = open(os.path.join(REPO, "bootable/recovery/gui/action.cpp"), "r", encoding="utf-8").read()
     obj_hpp = open(os.path.join(REPO, "bootable/recovery/gui/objects.hpp"), "r", encoding="utf-8").read()
@@ -192,6 +219,8 @@ def check_cpp_vendor_and_vars():
         ("PB_ADVANCED_STOCK_REPLACE" in open(os.path.join(rec, "twrp-functions.cpp"), encoding="utf-8").read(), "twrp-functions.cpp honors PB_ADVANCED_STOCK_REPLACE"),
         ("pb_include_logs_after_flash" in open(os.path.join(rec, "gui/action.cpp"), encoding="utf-8").read(), "action.cpp honors pb_include_logs_after_flash"),
         ("PB_TOOLS_DIR" in open(os.path.join(rec, "gui/action.cpp"), encoding="utf-8").read(), "action.cpp guards missing /sdcard/PBRP/tools/ ZIPs"),
+        ("#include <algorithm>" in open(os.path.join(rec, "gui/action.cpp"), encoding="utf-8").read(), "action.cpp explicitly includes <algorithm> for std::remove"),
+        ("PB_MAIN_BUILD" not in open(os.path.join(rec, "orscmd/Android.mk"), encoding="utf-8").read(), "orscmd/Android.mk avoids duplicating PB_MAIN_BUILD"),
         ("gui/pages.cpp" in open(os.path.join(rec, "gui/libfoxui_defaults.go"), encoding="utf-8").read(), "libfoxui_defaults.go resolves TW_THEME_VERSION from gui/pages.cpp"),
         ("(not bundled)" in open(os.path.join(rec, "gui/theme/portrait_hdpi/extras.xml"), encoding="utf-8").read(), "extras.xml truthfully marks external tool ZIPs as not bundled"),
         ("build/envsetup.sh" in open(os.path.join(REPO, "vendor/pb/vendorsetup.sh"), encoding="utf-8").read(), "vendor/pb/vendorsetup.sh sources build/envsetup.sh"),

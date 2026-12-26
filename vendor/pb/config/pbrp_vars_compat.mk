@@ -32,7 +32,7 @@
 #
 # Authoritative mapping table audited against OrangeFox/bootable/Recovery
 # (fox_16.0 @ 39d5a53cea572de18dbbfe0de0e19081287e4d20).
-# See docs/04_build_variables.md for full rationale and unchanged TW_* list.
+# See PBRP_REBORN_BUILD_GRAPH_AUDIT.md for full mapping table and unchanged TW_* list.
 
 ifndef PBRP_VARS_COMPAT_INCLUDED
 PBRP_VARS_COMPAT_INCLUDED := 1
