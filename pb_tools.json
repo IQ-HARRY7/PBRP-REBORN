@@ -1,0 +1,30 @@
+[
+    {
+        "name": "Magisk",
+        "gh_repo": "topjohnwu/Magisk",
+        "tag_name": "v25.2",
+        "asset_name": "Magisk-{tag}.apk",
+        "zip_name": "magisk.zip",
+        "license": "GPL-3.0",
+        "redistribution_status": "fetch-on-demand (not vendored in git)"
+    },
+    {
+        "name": "Magisk Uninstaller",
+        "gh_repo": "topjohnwu/Magisk",
+        "tag_name": "v21.4",
+        "asset_name": "Magisk-uninstaller-\\d+.zip",
+        "regex": "true",
+        "zip_name": "unrootmagisk.zip",
+        "license": "GPL-3.0",
+        "redistribution_status": "fetch-on-demand (not vendored in git)"
+    },
+    {
+        "name": "Magisk Manager Recovery Tool",
+        "gh_repo": "Pzqqt/Magisk_Manager_Recovery_Tool",
+        "tag_name": "v2.5",
+        "asset_name": "MMRT-{tag}.zip",
+        "zip_name": "magiskmanagerrecovery.zip",
+        "license": "verify upstream before redistribution",
+        "redistribution_status": "isolated (not vendored in git)"
+    }
+]

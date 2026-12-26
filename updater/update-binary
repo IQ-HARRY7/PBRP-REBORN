@@ -1,0 +1,238 @@
+#!/sbin/sh
+# Copyright (C) 2018-2026 PitchBlack Recovery <pitchblackrecovery@gmail.com>
+# Copyright (C) 2020 osm0sis, Dees_Troy and topjohnwu
+# Copyright (C) 2026 PBRP REBORN Contributors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+OUTFD=/proc/self/fd/$2
+ZIPFILE="$3"
+
+show_progress() { echo "progress $1 $2" > "$OUTFD"; }
+
+ui_print() {
+  if $BOOTMODE; then
+    echo "$1"
+  else
+    echo -e "ui_print $1\nui_print" >> "$OUTFD"
+  fi
+}
+
+abort() {
+  ui_print " "
+  ui_print "|------------Error Occurred!------------|"
+  ui_print "Error: $1"
+  exit 1
+}
+
+# --- Environment Setup ---
+BOOTMODE=false
+ps 2>/dev/null | grep zygote | grep -v grep >/dev/null && BOOTMODE=true
+$BOOTMODE || ps -A 2>/dev/null | grep zygote | grep -v grep >/dev/null && BOOTMODE=true
+
+# --- Configuration (Injected by build/tasks/pbrp.mk) ---
+IS_AB=false
+IS_VENDOR_BOOT=false
+IS_INIT_BOOT=false
+IS_RECOVERY_AS_BOOT=false
+
+show_progress 0.1000000 0
+ui_print "|---------------------------------------------|"
+ui_print "|---------PitchBlack Recovery Project---------|"
+ui_print "|-------------------{version}----------------------|"
+ui_print "|---------------------------------------------|"
+ui_print "|--------------Brought To You By--------------|"
+ui_print "|---------------PitchBlack Team---------------|"
+ui_print "|---------------------------------------------|"
+ui_print "|         Android 16+ Foundation (Reborn)     |"
+ui_print "|---------------------------------------------|"
+
+# --- Temp Directory Setup ---
+tmp=/dev/tmp/pbrp-install
+rm -rf "$tmp"
+mkdir -p "$tmp"
+
+# --- Partition Directory Detection ---
+partdir="/dev/block/by-name"
+[ -d "/dev/block/bootdevice/by-name" ] && partdir="/dev/block/bootdevice/by-name"
+[ ! -d "$partdir" ] && abort "Partition block directory not found!"
+
+ui_print "|-----------Unpacking the installer-----------|"
+unzip -o "$ZIPFILE" -d "$tmp" >/dev/null || abort "Failed to extract zip!"
+
+cd "$tmp" || abort "Failed to enter temp directory!"
+
+# --- Dynamic Payload Detection (Largest File Priority) ---
+recoverycpio=$(ls -1S -- *.cpio 2>/dev/null | head -n 1)
+recoveryimg=$(ls -1S -- *recovery*.img 2>/dev/null | head -n 1)
+vendorbootimg=$(ls -1S -- *vendor*boot*.img 2>/dev/null | head -n 1)
+initbootimg=$(ls -1S -- *init*boot*.img 2>/dev/null | head -n 1)
+
+if [ -z "$recoverycpio" ] && [ -z "$recoveryimg" ] && [ -z "$vendorbootimg" ] && [ -z "$initbootimg" ]; then
+  abort "No PBRP payload (cpio or img) found in zip!"
+fi
+
+tool="$tmp/magiskboot"
+if [ -f "$tool" ]; then
+  chmod 755 "$tool"
+fi
+
+# --- Define Slots ---
+if [ "$IS_AB" = "true" ]; then
+  SLOTS="_a _b"
+else
+  SLOTS=""
+fi
+
+repack_ramdisk_partition() {
+  part_base="$1"
+  src_img="$2"
+  [ ! -x "$tool" ] && abort "magiskboot binary missing for ${part_base} patching!"
+
+  target_slots="$SLOTS"
+  [ -z "$target_slots" ] && target_slots="non_ab"
+
+  for slot in $target_slots; do
+    [ "$slot" = "non_ab" ] && slot=""
+    target="${partdir}/${part_base}${slot}"
+    [ ! -e "$target" ] && abort "Target partition not found: $target"
+
+    ui_print "|------------Doing Work on ${part_base}${slot}------------|"
+    dd bs=1048576 if="$target" of="current-${part_base}.img" 2>/dev/null || abort "Failed to dump ${part_base}${slot}!"
+    "$tool" unpack -h "current-${part_base}.img" >/dev/null || abort "Failed to unpack current ${part_base}${slot}!"
+
+    if [ -f "vendor_ramdisk_recovery.cpio" ]; then
+      TARGET_RAMDISK_NAME="vendor_ramdisk_recovery.cpio"
+    elif [ -f "ramdisk_recovery.cpio" ]; then
+      TARGET_RAMDISK_NAME="ramdisk_recovery.cpio"
+    elif [ -f "ramdisk.cpio" ]; then
+      TARGET_RAMDISK_NAME="ramdisk.cpio"
+    else
+      TARGET_RAMDISK_NAME=$(ls -1S -- *.cpio 2>/dev/null | head -n 1)
+      [ -z "$TARGET_RAMDISK_NAME" ] && abort "Stock ${part_base}${slot} unpacked but no ramdisk found!"
+    fi
+
+    ui_print "|- Detected Stock Ramdisk: $TARGET_RAMDISK_NAME"
+
+    rm -rf new_extract
+    mkdir -p new_extract
+    cd new_extract || abort "Failed to enter extraction directory!"
+    "$tool" unpack -h "../$src_img" >/dev/null 2>&1 || abort "Failed to unpack new PBRP ${part_base} image!"
+
+    SOURCE_RAMDISK=$(ls -1S -- *.cpio 2>/dev/null | head -n 1)
+    [ -z "$SOURCE_RAMDISK" ] && abort "Could not find any ramdisk inside the new PBRP image!"
+
+    cp -f "$SOURCE_RAMDISK" "../$TARGET_RAMDISK_NAME" || abort "Failed to replace ramdisk!"
+    cd .. || abort "Failed to return from extraction directory!"
+    rm -rf new_extract
+
+    "$tool" repack "current-${part_base}.img" >/dev/null || abort "Failed to repack ${part_base}${slot}!"
+    ui_print "|------------Installing to ${part_base}${slot}------------|"
+    cat new-boot.img > "$target" || abort "Failed to write to $target"
+
+    "$tool" cleanup
+    rm -f new-boot.img "current-${part_base}.img"
+  done
+}
+
+# =========================================================
+# LOGIC 1: VENDOR_BOOT (Android 12-16+)
+# =========================================================
+if [ "$IS_VENDOR_BOOT" = "true" ]; then
+  [ -z "$vendorbootimg" ] && abort "vendor_boot image not found in zip!"
+  repack_ramdisk_partition "vendor_boot" "$vendorbootimg"
+
+# =========================================================
+# LOGIC 2: INIT_BOOT (Android 13-16+ GKI)
+# =========================================================
+elif [ "$IS_INIT_BOOT" = "true" ]; then
+  [ -z "$initbootimg" ] && abort "init_boot image not found in zip!"
+  repack_ramdisk_partition "init_boot" "$initbootimg"
+
+# =========================================================
+# LOGIC 3: RECOVERY AS BOOT
+# =========================================================
+elif [ "$IS_AB" = "true" ] && [ "$IS_RECOVERY_AS_BOOT" = "true" ]; then
+  [ -z "$recoverycpio" ] && abort "Ramdisk CPIO not found in zip!"
+  [ ! -x "$tool" ] && abort "magiskboot binary missing for boot patching!"
+
+  for slot in $SLOTS; do
+    target="${partdir}/boot${slot}"
+    [ ! -e "$target" ] && abort "Target partition not found: $target"
+
+    ui_print "|------------Doing Work on slot $slot------------|"
+    dd bs=1048576 if="$target" of=boot.img 2>/dev/null || abort "Failed to dump boot!"
+    "$tool" unpack -h boot.img >/dev/null || abort "Failed to unpack boot!"
+
+    if [ -f "ramdisk.cpio" ]; then
+      TARGET_RAMDISK_NAME="ramdisk.cpio"
+    else
+      TARGET_RAMDISK_NAME=$(ls -1S -- *.cpio 2>/dev/null | head -n 1)
+    fi
+    [ -z "$TARGET_RAMDISK_NAME" ] && abort "No ramdisk found in stock boot.img!"
+
+    # Patch want_initramfs -> skip_initramfs for recovery-as-boot kernels
+    "$tool" hexpatch kernel 77616E745F696E697472616D6673 736B69705F696E697472616D6673
+    cp -f "$recoverycpio" "$TARGET_RAMDISK_NAME" || abort "Failed to replace ramdisk!"
+    "$tool" repack boot.img >/dev/null || abort "Failed to repack boot!"
+
+    ui_print "|------------Installing to boot slot $slot------------|"
+    cat new-boot.img > "$target" || abort "Failed to write to $target"
+
+    "$tool" cleanup
+    rm -f new-boot.img boot.img
+  done
+
+# =========================================================
+# LOGIC 4: DEDICATED RECOVERY
+# =========================================================
+else
+  target_slots="$SLOTS"
+  [ -z "$target_slots" ] && target_slots="non_ab"
+
+  for slot in $target_slots; do
+    [ "$slot" = "non_ab" ] && slot=""
+    target="${partdir}/recovery${slot}"
+    [ ! -e "$target" ] && abort "Target partition not found: $target"
+
+    ui_print "|------------Installing to recovery slot $slot------------|"
+    if [ -f "$recoveryimg" ]; then
+      cat "$recoveryimg" > "$target" || abort "Failed to flash recovery!"
+    else
+      abort "recovery.img not found in zip!"
+    fi
+  done
+fi
+
+show_progress 0.8000000 0
+
+# --- Copy PBRP Tools ---
+ui_print "|------------Unpacking The Tools--------------|"
+if [ -d "$tmp/PBRP/tools" ]; then
+  mkdir -p /sdcard/PBRP
+  cp -r "$tmp/PBRP/tools" /sdcard/PBRP/ 2>/dev/null
+  ui_print "|--------Finished Unpacking The Tools---------|"
+else
+  ui_print "|-----------Tools not found in zip------------|"
+fi
+
+ui_print "|---------------------------------------------|"
+ui_print "|                  Thank You                  |"
+if [ ! -f "/sbin/keycheck" ] && [ ! -f "/system/bin/keycheck" ]; then
+  ui_print "|   Reboot to PitchBlack Recovery Manually    |"
+fi
+ui_print "|------------Installation finished!-----------|"
+
+cd /
+rm -rf "$tmp"
+exit 0
