@@ -21,27 +21,43 @@ EOF
 
 function breakfast() {
     local target="${1:-}"
-    local variant="${2:-eng}"
+    local variant="${2:-userdebug}"
+    local top="${ANDROID_BUILD_TOP:-$(gettop)}"
+    local aosp_target_release="bp2a"
+    if [[ -f "${top}/vendor/twrp/vars/aosp_target_release" ]]; then
+        source "${top}/vendor/twrp/vars/aosp_target_release"
+    fi
+    CUSTOM_DEVICES_ONLY="true"
+    unset LUNCH_MENU_CHOICES
+    add_lunch_combo full-eng
+    local f
+    for f in "${top}"/device/*/*/vendorsetup.sh; do
+        [[ -f "$f" ]] || continue
+        echo "including $f"
+        . "$f"
+    done
+
     if [[ -z "$target" ]]; then
         lunch
         return $?
     fi
-    if [[ "$target" == pb_* || "$target" == twrp_* ]]; then
+    if [[ "$target" == *-* ]]; then
         lunch "${target}"
     else
-        # Try pb_<target>-bp2a-<variant> first, falling back to twrp_<target>-bp2a-<variant>
-        local release="bp2a"
-        if [[ -f "vendor/twrp/vars/aosp_target_release" ]]; then
-            release="$(grep -m1 '^aosp_target_release=' vendor/twrp/vars/aosp_target_release | cut -d= -f2)"
-        fi
-        lunch "pb_${target}-${release}-${variant}" || lunch "twrp_${target}-${release}-${variant}"
+        lunch "pb_${target}-${aosp_target_release}-${variant}" || lunch "twrp_${target}-${aosp_target_release}-${variant}"
     fi
 }
+
+alias bib=breakfast
 
 function pushboot() {
     local img="${1:-}"
     if [[ -z "$img" ]]; then
         echo "Usage: pushboot <image-path-relative-to-OUT>" >&2
+        return 1
+    fi
+    if [[ -z "${OUT:-}" || ! -f "${OUT}/${img}" ]]; then
+        echo "File not found: ${OUT:-<unset>}/${img}" >&2
         return 1
     fi
     adb push "${OUT}/${img}" "/tmp/$(basename "$img")"

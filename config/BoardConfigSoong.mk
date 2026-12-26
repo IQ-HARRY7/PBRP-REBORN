@@ -5,8 +5,17 @@
 # Licensed under the GPL-3.0-or-later; see vendor/pb/LICENSE.
 #
 
-# Bridge PBRP-specific variables into Soong WITHOUT altering TW_* semantics
-# or breaking OrangeFox's twrpVarsPlugin / twrpGlobalVars namespaces.
+# PBRP Soong configuration entrypoint (Android 16+ / OrangeFox fox_16.0).
+#
+# Historically vendor_pb created a separate "pbVarsPlugin" namespace, which no
+# Android 16 / FoxUiEngine Go plugin reads (all recovery *_defaults.go call
+# ctx.Config().VendorConfig("twrpVarsPlugin")).
+#
+# To avoid double-including vendor/twrp/config/BoardConfigSoong.mk (which
+# resets SOONG_CONFIG_twrpVarsPlugin :=), all PBRP variables are exported into
+# twrpVarsPlugin by vendor/pb/config/pbrp_soong_config.mk, hooked right after
+# vendor/twrp/config/BoardConfigTWRP.mk in build/make/core/config.mk via
+# patches/build_make/0001-pbrp-build-hooks.patch.
 
 PB_EXPORT_TO_SOONG := \
     PB_TORCH_PATH \
@@ -19,19 +28,3 @@ PB_EXPORT_TO_SOONG := \
     PB_DISABLE_DEFAULT_DM_VERITY \
     PB_FORCE_DD_FLASH \
     PB_LANDSCAPE_MODE
-
-SOONG_CONFIG_NAMESPACES += pbVarsPlugin
-SOONG_CONFIG_pbVarsPlugin :=
-
-define pb_add_soong_var
-  SOONG_CONFIG_pbVarsPlugin += $(1)
-  SOONG_CONFIG_pbVarsPlugin_$(1) := $($(1))
-endef
-
-$(foreach v,$(PB_EXPORT_TO_SOONG),$(eval $(call pb_add_soong_var,$(v))))
-
-# Delegate standard TWRP Soong variables (TW_*, recovery_*, etc.) untouched
-# to the upstream OrangeFox/TWRP BoardConfigSoong.mk when present.
-ifneq ($(wildcard vendor/twrp/config/BoardConfigSoong.mk),)
-include vendor/twrp/config/BoardConfigSoong.mk
-endif
