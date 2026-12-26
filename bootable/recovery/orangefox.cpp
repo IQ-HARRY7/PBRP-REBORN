@@ -879,8 +879,9 @@ int Fox_Prepare_Update_Binary(const char *path, ZipArchiveHandle Zip)
 		      
 		      DataManager::SetValue(FOX_METADATA_PRE_BUILD, 1);
 		      
-		      if ((fingerprint.size() > FOX_MIN_EXPECTED_FP_SIZE) 
-		      && (DataManager::GetIntValue("fox_verify_incremental_ota_signature") != 0))
+		      if ((fingerprint.size() > FOX_MIN_EXPECTED_FP_SIZE)
+		      && (DataManager::GetIntValue("fox_verify_incremental_ota_signature") != 0
+		          || DataManager::GetIntValue("pb_verify_incremental_ota_signature") != 0))
 			{
 			  gui_msg
 			    ("fox_incremental_ota_compatibility_chk=Verifying Incremental Package Signature...");

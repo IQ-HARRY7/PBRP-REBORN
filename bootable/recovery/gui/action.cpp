@@ -577,6 +577,25 @@ int GUIAction::flash_zip(std::string filename, int *wipe_cache)
       //* DJ9
     }
 
+  // PBRP REBORN: copy logs after flash when pb_include_logs_after_flash is enabled
+  if (DataManager::GetIntValue("pb_include_logs_after_flash") == 1 && !simulate) {
+    PartitionManager.Mount_Current_Storage(true);
+    string curr_storage = DataManager::GetCurrentStoragePath();
+    string pbrp_log_dir = curr_storage + "/PBRP/logs";
+    string dst = TWFunc::Create_Dir_Recursive(pbrp_log_dir, 0775, AID_MEDIA_RW, AID_MEDIA_RW)
+                     ? (pbrp_log_dir + "/recovery.log")
+                     : (curr_storage + "/recovery.log");
+    string log_dir = TWFunc::Path_Exists(pbrp_log_dir) ? pbrp_log_dir : curr_storage;
+    TWFunc::copy_file("/tmp/recovery.log", dst.c_str(), 0755);
+    TWFunc::set_media_rw_permissions(dst.c_str());
+    if (DataManager::GetIntValue(PB_INCLUDE_DMESG_LOGGING) == 1)
+      TWFunc::copy_kernel_log(log_dir);
+    if (DataManager::GetIntValue(PB_INCLUDE_LOGCAT_LOGGING) == 1)
+      TWFunc::copy_logcat(log_dir);
+    sync();
+    gui_msg(Msg("copy_log=Copied recovery log to {1}")(dst));
+  }
+
   // Done
   DataManager::SetValue("ui_progress", 100);
   DataManager::SetValue("ui_progress", 0);
@@ -1193,6 +1212,19 @@ int GUIAction::queuezip(std::string arg __unused)
   DataManager::GetValue("tw_filename", zip_queue[zip_queue_index]);
   if (strlen(zip_queue[zip_queue_index].c_str()) > 0)
     {
+      // PBRP REBORN: external tool ZIPs under /sdcard/PBRP/tools/ are not pre-bundled.
+      // Reject missing tool archives cleanly instead of queuing a broken flash action.
+      if (zip_queue[zip_queue_index].rfind(PB_TOOLS_DIR "/", 0) == 0 &&
+          !TWFunc::Path_Exists(zip_queue[zip_queue_index]))
+        {
+          gui_print_color("warning",
+            "External PBRP tool package not found: %s\n"
+            "Third-party tool ZIPs are not pre-bundled in PBRP REBORN.\n"
+            "Place a SHA-256 verified archive at that path to use this action.\n",
+            zip_queue[zip_queue_index].c_str());
+          zip_queue[zip_queue_index].clear();
+          return 0;
+        }
       zip_queue_index++;
       DataManager::SetValue(TW_ZIP_QUEUE_COUNT, zip_queue_index);
       DataManager::SetValue("tw_q_" + to_string(zip_queue_index), DataManager::GetStrValue("tw_file"));

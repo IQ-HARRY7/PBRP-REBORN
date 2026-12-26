@@ -82,8 +82,8 @@
 					<action function="set">tw_has_action2=1</action>
 					<action function="set">tw_action2=flash</action>
 					<action function="set">tw_action2_param=flash_zip</action>
-					<action function="set">tw_text1={@Magisk_text=Magisk will be installed.}</action>
-					<action function="set">tw_text2={@Magisk_confirm=Try to install it?}</action>
+					<action function="set">tw_text1=External package: /sdcard/PBRP/tools/magisk.zip (not bundled)</action>
+					<action function="set">tw_text2=Flash only if you placed a verified ZIP there.</action>
 					<action function="set">tw_slider_text={@swipe_to_confirm=Swipe to Confirm}</action>
 					<action function="page">confirm_action</action>
 				</actions>
@@ -99,8 +99,8 @@
 					<action function="set">tw_has_action2=1</action>
 					<action function="set">tw_action2=flash</action>
 					<action function="set">tw_action2_param=flash_zip</action>
-					<action function="set">tw_text1={@Unroot_Magisk_text=Unroot Magisk will be installed.}</action>
-					<action function="set">tw_text2={@Unroot_Magisk_confirm=Try to install it?}</action>
+					<action function="set">tw_text1=External package: /sdcard/PBRP/tools/unrootmagisk.zip (not bundled)</action>
+					<action function="set">tw_text2=Flash only if you placed a verified ZIP there.</action>
 					<action function="set">tw_slider_text={@swipe_to_confirm=Swipe to Confirm}</action>
 					<action function="page">confirm_action</action>
 				</actions>
@@ -116,8 +116,8 @@
 					<action function="set">tw_has_action2=1</action>
 					<action function="set">tw_action2=flash</action>
 					<action function="set">tw_action2_param=flash_zip</action>
-					<action function="set">tw_text1={@MMR_text=Magisk Manager Recovery will be installed.}</action>
-					<action function="set">tw_text2={@MMR_confirm=Try to install it?}</action>
+					<action function="set">tw_text1=External package: /sdcard/PBRP/tools/magiskmanagerrecovery.zip (not bundled)</action>
+					<action function="set">tw_text2=Flash only if you placed a verified ZIP there.</action>
 					<action function="set">tw_slider_text={@swipe_to_confirm=Swipe to Confirm}</action>
 					<action function="page">confirm_action</action>
 				</actions>
@@ -133,8 +133,8 @@
 					<action function="set">tw_has_action2=1</action>
 					<action function="set">tw_action2=flash</action>
 					<action function="set">tw_action2_param=flash_zip</action>
-					<action function="set">tw_text1={@MTP_Fix_text=MTP Fix will be installed.}</action>
-					<action function="set">tw_text2={@MTP_Fix_confirm=Try to install it?}</action>
+					<action function="set">tw_text1=External package: /sdcard/PBRP/tools/mtp.zip (not bundled)</action>
+					<action function="set">tw_text2=Flash only if you placed a verified ZIP there.</action>
 					<action function="set">tw_slider_text={@swipe_to_confirm=Swipe to Confirm}</action>
 					<action function="page">confirm_action</action>
 				</actions>
@@ -150,8 +150,8 @@
 					<action function="set">tw_has_action2=1</action>
 					<action function="set">tw_action2=flash</action>
 					<action function="set">tw_action2_param=flash_zip</action>
-					<action function="set">tw_text1={@RM_All_Subs_Overlays_text=RM All Subs Overlays will be installed.}</action>
-					<action function="set">tw_text2={@RM_All_Subs_Overlays_confirm=Try to install it?}</action>
+					<action function="set">tw_text1=External package: /sdcard/PBRP/tools/alloverlays.zip (not bundled)</action>
+					<action function="set">tw_text2=Flash only if you placed a verified ZIP there.</action>
 					<action function="set">tw_slider_text={@swipe_to_confirm=Swipe to Confirm}</action>
 					<action function="page">confirm_action</action>
 				</actions>
@@ -167,8 +167,8 @@
 					<action function="set">tw_has_action2=1</action>
 					<action function="set">tw_action2=flash</action>
 					<action function="set">tw_action2_param=flash_zip</action>
-					<action function="set">tw_text1={@RM_Subs_Overlays_text=RM Subs Overlays will be installed.}</action>
-					<action function="set">tw_text2={@RM_Subs_Overlays_confirm=Try to install it?}</action>
+					<action function="set">tw_text1=External package: /sdcard/PBRP/tools/overlays.zip (not bundled)</action>
+					<action function="set">tw_text2=Flash only if you placed a verified ZIP there.</action>
 					<action function="set">tw_slider_text={@swipe_to_confirm=Swipe to Confirm}</action>
 					<action function="page">confirm_action</action>
 				</actions>
@@ -184,8 +184,8 @@
 					<action function="set">tw_has_action2=1</action>
 					<action function="set">tw_action2=flash</action>
 					<action function="set">tw_action2_param=flash_zip</action>
-					<action function="set">tw_text1={@FP_Scanner_text=FP Scanner will be installed.}</action>
-					<action function="set">tw_text2={@FP_Scanner_confirm=Try to install it?}</action>
+					<action function="set">tw_text1=External package: /sdcard/PBRP/tools/fpscan.zip (not bundled)</action>
+					<action function="set">tw_text2=Flash only if you placed a verified ZIP there.</action>
 					<action function="set">tw_slider_text={@swipe_to_confirm=Swipe to Confirm}</action>
 					<action function="page">confirm_action</action>
 				</actions>
@@ -201,8 +201,8 @@
 					<action function="set">tw_has_action2=1</action>
 					<action function="set">tw_action2=flash</action>
 					<action function="set">tw_action2_param=flash_zip</action>
-					<action function="set">tw_text1={@Pin/Pass_Remover_text=Pin/Pass Remover will be installed.}</action>
-					<action function="set">tw_text2={@Pin/Pass_Remover_confirm=Try to install it?}</action>
+					<action function="set">tw_text1=External package: /sdcard/PBRP/tools/rmpass.zip (not bundled)</action>
+					<action function="set">tw_text2=Flash only if you placed a verified ZIP there.</action>
 					<action function="set">tw_slider_text={@swipe_to_confirm=Swipe to Confirm}</action>
 					<action function="page">confirm_action</action>
 				</actions>
@@ -218,8 +218,8 @@
 					<action function="set">tw_has_action2=1</action>
 					<action function="set">tw_action2=flash</action>
 					<action function="set">tw_action2_param=flash_zip</action>
-					<action function="set">tw_text1={@Camera2API_Enabler_text=Camera2API Enabler will be installed.}</action>
-					<action function="set">tw_text2={@Camera2API_Enabler_confirm=Try to install it?}</action>
+					<action function="set">tw_text1=External package: /sdcard/PBRP/tools/enablehal3.zip (not bundled)</action>
+					<action function="set">tw_text2=Flash only if you placed a verified ZIP there.</action>
 					<action function="set">tw_slider_text={@swipe_to_confirm=Swipe to Confirm}</action>
 					<action function="page">confirm_action</action>
 				</actions>
@@ -235,8 +235,8 @@
 					<action function="set">tw_has_action2=1</action>
 					<action function="set">tw_action2=flash</action>
 					<action function="set">tw_action2_param=flash_zip</action>
-					<action function="set">tw_text1={@App_Delete_text=App Delete will be installed.}</action>
-					<action function="set">tw_text2={@App_Delete_confirm=Try to install it?}</action>
+					<action function="set">tw_text1=External package: /sdcard/PBRP/tools/appdel.zip (not bundled)</action>
+					<action function="set">tw_text2=Flash only if you placed a verified ZIP there.</action>
 					<action function="set">tw_slider_text={@swipe_to_confirm=Swipe to Confirm}</action>
 					<action function="page">confirm_action</action>
 				</actions>
@@ -252,8 +252,8 @@
 					<action function="set">tw_has_action2=1</action>
 					<action function="set">tw_action2=flash</action>
 					<action function="set">tw_action2_param=flash_zip</action>
-					<action function="set">tw_text1={@Dm_Verity_text=Dm Verity will be installed.}</action>
-					<action function="set">tw_text2={@Dm_Verity_confirm=Try to install it?}</action>
+					<action function="set">tw_text1=External package: /sdcard/PBRP/tools/noverity.zip (not bundled)</action>
+					<action function="set">tw_text2=Flash only if you placed a verified ZIP there.</action>
 					<action function="set">tw_slider_text={@swipe_to_confirm=Swipe to Confirm}</action>
 					<action function="page">confirm_action</action>
 				</actions>
@@ -274,7 +274,7 @@
 			</image>
 			<text style="text_sub_header">
 				<placement x="140" y="%row22a_y%"/>
-				<text>{@pb_tools_info=Tools information can be found at pbrp.ml/docs/tools}</text>
+				<text>{@pb_tools_info=Tool ZIPs are not pre-bundled; place verified ZIPs in /sdcard/PBRP/tools}</text>
 			</text>
 			<action>
 				<touch key="home"/>
