@@ -126,3 +126,28 @@ Per `PBRP_REBORN_EXECUTION_DIRECTIVE.md`, every meaningful modification, port, e
   - `./scripts/pbrp_sync.sh --verify-only` → exit `0` (`git`, `repo`, `python3`, `patch`, `bash` all `[OK]`).
   - Local compilation: **not performed** (strictly prohibited).
 - **Related commit**: `7236627` (manifest/sync), `c8cde7a` (recovery ports), `c8e10b2` (vendor/pb & vendor/utils), `e3604aa` (CI & 10 audit deliverables) on `fix/manifest-native-source-integration`.
+
+---
+
+## 2026-12-26 — Entry 005: Build-Graph Proof, Dead-Checkbox Wiring, Full 413-Project Shallow Sync & Corrective-Commit Verification
+
+- **Branch**: `fix/manifest-native-source-integration` (keeps `android-16.0` @ `0684c59` untouched; PR to follow).
+- **Build-graph & vendor defects found & fixed** (commit `069fb30`):
+  - `patches/build_make/0001-pbrp-build-hooks.patch` & `vendor/pb/build/envsetup.sh`: fixed `build/make/envsetup.sh:1170` (`vendor/twrp/build/envsetup.sh`) silently clobbering PBRP's `breakfast()`/`pushboot()`; preserved `CUSTOM_DEVICES_ONLY`, `vendorsetup.sh` scan, `bib=breakfast`, and `userdebug` default. Verified `git apply --check` clean against live `OrangeFox/build/make` (`2709bd0baf0b2ae2299b5f5654bf5e1b46a26370`).
+  - `vendor/pb/config/BoardConfigPb.mk`, `BoardConfigSoong.mk`, `pbrp_soong_config.mk`: dropped duplicate `vendor/twrp/config/BoardConfig{Kernel,Soong}.mk` includes (which reset `SOONG_CONFIG_twrpVarsPlugin :=`) and dead `pbVarsPlugin` namespace; routed all 10 `PB_EXPORT_TO_SOONG` vars through `pbrp_soong_config.mk` into `twrpVarsPlugin`.
+  - `vendor/pb/Android.mk`: removed `LOCAL_POST_INSTALL_CMD` mutating tracked `dummy/Android.bp`.
+  - `vendor/pb/build/tasks/cookies.mk`: guarded empty `PB_ROM_VERSION` (`$(TARGET_DEVICE)` fallback) and missing `INTERNAL_OTA_PACKAGE_TARGET`.
+  - `vendor/utils/build/tasks/pbrp.mk`: selected `magiskboot` by `TARGET_ARCH` (`PB_MAGISKBOOT_ARCH`), added conditional `keycheck` prerequisite, and dropped excluded `updater/awk` copy line.
+  - `vendor/utils/keycheck/Android.mk`: removed contradictory static-binary flag `-Wl,-dynamic-linker,/sbin/linker64`.
+- **Recovery runtime & UI defects found & fixed** (commit `15b6ead`):
+  - `bootable/recovery/gui/libfoxui_defaults.go`: added `gui/pages.cpp` fallback for `TW_THEME_VERSION` (`3`) so `{themeversion}` no longer resolves to `0`.
+  - `bootable/recovery/orangefox.cpp`, `partitionmanager.cpp`, `twrp-functions.cpp`, `data.cpp`, `gui/action.cpp`: wired previously dead UI checkboxes `pb_verify_incremental_ota_signature`, `pb_include_system_survival` (`PB_DO_SYSTEM_ON_OTA`), `pb_reboot_dont_disable_stock_recovery`, `PB_ADVANCED_STOCK_REPLACE`, and `pb_include_logs_after_flash` (inside `flash_zip()` without nested `operation_start`/`operation_end`). Replaced unused string-ID keys `pb_enable_dmesg_logging`/`pb_enable_logging` in `data.cpp`.
+  - `bootable/recovery/gui/action.cpp` (`queuezip`), `gui/theme/portrait_hdpi/extras.xml`, `gui/theme/common/languages/en.xml`: guarded missing `/sdcard/PBRP/tools/*.zip` archives with a clear warning and marked all 11 external tool confirmations `(not bundled)`.
+- **Audits, validation & full upstream sync evidence** (commit `6dff57e` + this doc commit):
+  - `scripts/validate_pbrp.py`: expanded to 82 static-only checks (0 warnings, 0 errors); CI run `51952163276` on `6dff57e` passed in 11s.
+  - Exact corrective-commit project-only sync (`7d16bc7a3d17b2eb5821cdea94615ed284b2632c`): `SYNC1_RC=0`, `SYNC2_RC=0`, all 3 linkfiles valid inside workspace, pinned manifest records `7d16bc7`, `74M`.
+  - Live `git ls-remote`: `413/413` composed-manifest projects reachable (`0` failures).
+  - Full shallow 413-project upstream sync (`--depth=1 -c -j3 --no-clone-bundle --no-tags --force-sync`): `SYNC_RC=0`, `PIN_RC=0`, `32m04s`, `81G` (`74G` free), `413/413` pinned to 40-char SHAs, `0` missing dirs, `0` HEAD mismatches, `13/13` linkfiles valid, `31/31` required deps present, `build/make` patch `git apply --check` OK inside synced workspace.
+  - Synced-workspace package scan: `14/20` standalone modules found + `lsof` via `external/toybox/Android.bp:336`; `5` (`htop`, `mount.exfat`, `openvpn`, `powertop`, `vim`) absent in minimal manifest (inherited verbatim from `vendor/twrp/config/packages.mk`, covered by `ALLOW_MISSING_DEPENDENCIES=true`). `system/extras/libfscrypt/Android.bp` verified `recovery_available: true`.
+  - Local compilation: **not performed** (strictly prohibited).
+- **Related commits**: `069fb30`, `15b6ead`, `6dff57e` (plus final doc commit) on `fix/manifest-native-source-integration`.

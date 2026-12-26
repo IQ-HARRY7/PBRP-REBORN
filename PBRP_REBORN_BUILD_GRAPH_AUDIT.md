@@ -47,7 +47,16 @@ Verified directly against upstream `OrangeFox/build/make` (`fox_16.0` @ `2709bd0
 ## 3. Lunch / Product Integration
 
 - `pb_<device>` becomes a real `lunch` target only when an Android 16 device tree supplies `AndroidProducts.mk` + `pb_<device>.mk` inheriting `vendor/pb/config/common.mk`. No fake generic product target is invented.
-- `patches/build_make/0001-pbrp-build-hooks.patch` verified clean with `git apply --check` directly against live `OrangeFox/build/make` (`2709bd0baf0b2ae2299b5f5654bf5e1b46a26370`).
+- `patches/build_make/0001-pbrp-build-hooks.patch` verified clean with `git apply --check` directly against live `OrangeFox/build/make` (`2709bd0baf0b2ae2299b5f5654bf5e1b46a26370`) and inside the full 413-project synced Android 16 workspace.
+
+## 4. Real Synced-Workspace Package Verification (`vendor/pb/config/{common,packages}.mk`)
+
+Scanned `Android.bp` / `Android.mk` across the full 413-project `fox_16.0` workspace (`external/`, `system/`, `vendor/utils/`, `bootable/recovery/`):
+
+- **Found standalone modules (14/20)**: `zip` (`external/zip/Android.bp`), `keycheck` (`vendor/utils/keycheck/Android.mk`), `bash`, `e2fsck`, `fsck.exfat`, `mke2fs`, `nano`, `tune2fs`, `mkfs.ntfs`, `mount.ntfs`, `fsck.ntfs`, `mkshrc_vendor`, `toybox_vendor`, `sh_vendor`.
+- **Provided by toybox (1/20)**: `lsof` (`external/toybox/Android.bp:336`, `toys/pending/lsof.c`).
+- **Absent in minimal manifest (5/20 — inherited verbatim from `OrangeFox/vendor/twrp/config/packages.mk`)**: `htop`, `mount.exfat`, `openvpn`, `powertop`, `vim` (relies on `ALLOW_MISSING_DEPENDENCIES=true` exported by `build/make/envsetup.sh`; Android 16 kernels mount exFAT natively alongside `external/exfatprogs`).
+- **`libfscrypt`**: verified `system/extras/libfscrypt/Android.bp:21` declares `name: "libfscrypt"` with `recovery_available: true`.
 
 ## 3. Official `vendor_pb` (`pb-14.0`, 43 files) Reconciliation
 

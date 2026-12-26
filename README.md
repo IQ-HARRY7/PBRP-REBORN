@@ -4,7 +4,7 @@ Manifest-native **PitchBlack Recovery Project (PBRP)** source integration target
 
 `IQ-HARRY7/PBRP-REBORN` is registered as a **first-class Android `repo` project** (`pbrp-reborn`) via [`manifest/pbrp.xml`](manifest/pbrp.xml), exposing `bootable/recovery`, `vendor/pb`, and `vendor/utils` via standard `repo` directory `<linkfile>` entries — with zero post-sync manual copy/overwrite overlays.
 
-> **Validation state**: Manifest integration and isolated project-only `repo sync` smoke test **passed**; static validation **passed**. **Build, runtime, and device validation have NOT been performed** (local compilation is prohibited on the ARM64 bring-up host). See [PBRP_REBORN_STATUS.md](PBRP_REBORN_STATUS.md).
+> **Validation state**: Manifest integration, isolated project-only `repo sync`, full 413-project shallow upstream `repo sync` (`--depth=1`, `81G`), and static validation (`82/82`) **passed** on `fix/manifest-native-source-integration` (pending PR merge into `android-16.0`). **Build, runtime, and device validation have NOT been performed** (local compilation is prohibited on the ARM64 bring-up host). See [PBRP_REBORN_STATUS.md](PBRP_REBORN_STATUS.md).
 
 ## Quick Start
 

@@ -32,10 +32,10 @@ Workspace (413 projects via repo)
 │   ├── vendor/utils/             <- Linked to workspace vendor/utils
 │   │   └── build/tasks/pbrp.mk, updater/, keycheck/, pb_devices.*, pb_tools.json, scripts/
 │   ├── manifest/pbrp.xml         <- Sole authoritative local manifest overlay
-│   └── patches/build_make/       <- Minimal 2-hunk hook for OrangeFox build/make
+│   └── patches/build_make/       <- Minimal 3-hunk hook for OrangeFox build/make
 ├── vendor/recovery/              <- OrangeFox/vendor/recovery (main) [upstream, unmodified]
 ├── vendor/twrp/                  <- OrangeFox/vendor/twrp (fox_16.0) [upstream, unmodified]
-├── build/make/                   <- OrangeFox/build/make (fox_16.0) [+ minimal 2-hunk hook]
+├── build/make/                   <- OrangeFox/build/make (fox_16.0) [+ minimal 3-hunk hook]
 └── ...                           <- Unmodified AOSP android-16.0.0_r1 / fox_16.0 / lineage-23.2 repos
 ```
 

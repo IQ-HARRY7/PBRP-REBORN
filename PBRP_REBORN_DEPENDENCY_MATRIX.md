@@ -58,4 +58,4 @@ Executed live `git ls-remote --exit-code` across all 413 projects in the compose
 - By remote: `aosp`: `366`, `OrangeFox`: `39`, `LineageOS`: `5`, `TeamWin`: `1`, `github`: `1`, `pbrp`: `1`
 - Duplicate project paths: `0`
 - Removed projects (`bootable/Recovery`, `device/mondrian`, `device/sm84xx-common`): confirmed absent from composed manifest
-- **Distinction**: `git ls-remote` confirms repository & revision reachability only — **not** full repository checkout. See [PBRP_REBORN_SYNC_VALIDATION.md](PBRP_REBORN_SYNC_VALIDATION.md) for actual checkout/sync validation results.
+- **Full shallow checkout**: subsequently synced all `413/413` projects with `repo sync -c -j3 --no-clone-bundle --no-tags --force-sync` (`--depth=1`), generated reproducible `pbrp_full_pinned_manifest.xml` (`PIN_RC=0`, `413/413` pinned to 40-char SHAs, `0` missing dirs, `0` HEAD mismatches, `13/13` valid linkfiles, `81G`). See [PBRP_REBORN_SYNC_VALIDATION.md](PBRP_REBORN_SYNC_VALIDATION.md).
