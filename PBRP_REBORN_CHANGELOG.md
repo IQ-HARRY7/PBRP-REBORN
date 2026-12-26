@@ -122,6 +122,7 @@ Per `PBRP_REBORN_EXECUTION_DIRECTIVE.md`, every meaningful modification, port, e
      - Updated `PBRP_REBORN_ARCHITECTURE.md`, `PBRP_REBORN_SOURCE_SETUP.md`, `PBRP_REBORN_STATUS.md`, and `README.md`.
 - **Validation**:
   - `scripts/pbrp_sync.sh --path <scratch>/repo-smoke-test --project-only -j2` → `SYNC_EXIT=0`, `SECOND_SYNC_EXIT=0`, `repo list pbrp-reborn` = `pbrp-reborn : PBRP-REBORN`, all 3 symlinks verified.
-  - `PBRP_AUDIT_DIR=<audit> python3 scripts/validate_pbrp.py` → *(recorded in final report)*.
+  - `PBRP_AUDIT_DIR=<audit> python3 scripts/validate_pbrp.py` → `Passed: 68 | Warnings: 0 | Errors: 0` (static-only; includes `patches/build_make/0001-pbrp-build-hooks.patch` `git apply --check`).
+  - `./scripts/pbrp_sync.sh --verify-only` → exit `0` (`git`, `repo`, `python3`, `patch`, `bash` all `[OK]`).
   - Local compilation: **not performed** (strictly prohibited).
-- **Related commit**: *(recorded in final commit on `fix/manifest-native-source-integration`)*.
+- **Related commit**: `7236627` (manifest/sync), `c8cde7a` (recovery ports), `c8e10b2` (vendor/pb & vendor/utils), `e3604aa` (CI & 10 audit deliverables) on `fix/manifest-native-source-integration`.

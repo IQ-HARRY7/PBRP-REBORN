@@ -9,7 +9,7 @@
 - **Source integration**: completed for initial Android 16 integration layer on `fix/manifest-native-source-integration` (pending merge to `android-16.0`; some optional prebuilt tool archives and font licenses remain explicitly unresolved/isolated).
 - **Manifest integration**: **pass** (`manifest/pbrp.xml` registers `IQ-HARRY7/PBRP-REBORN` as first-class `repo` project `pbrp-reborn` with directory `<linkfile>`s for `bootable/recovery`, `vendor/pb`, `vendor/utils`; zero duplicate paths across 413 projects).
 - **PBRP project sync**: **pass** (`PBRP-project-sync-validated` — isolated `--project-only` smoke test exited `0`, symlinks verified, idempotent second `repo sync pbrp-reborn` exited `0`, workspace `73M`; see [PBRP_REBORN_SYNC_VALIDATION.md](PBRP_REBORN_SYNC_VALIDATION.md)).
-- **Static validation**: **pass** (see `scripts/validate_pbrp.py` output — static-only, no compilation).
+- **Static validation**: **pass** (`Passed: 68 | Warnings: 0 | Errors: 0` via `scripts/validate_pbrp.py` with `PBRP_AUDIT_DIR` set — static-only, no compilation).
 - **Build validation**: **not performed** (prohibited locally on ARM64; requires `x86_64` host + target device tree).
 - **Runtime validation**: **not performed**.
 - **Device validation**: **not performed**.
