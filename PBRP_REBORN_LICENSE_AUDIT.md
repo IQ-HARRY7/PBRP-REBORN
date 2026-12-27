@@ -15,7 +15,7 @@ Each component in this repository retains its **own original license and copyrig
 | `vendor/pb/` | `PitchBlackRecoveryProject/vendor_pb` (`2124e85c...`) + PBRP REBORN | **GPL-3.0** (`Android.mk` Apache-2.0) | `vendor/pb/LICENSE`, per-file headers | **Verified (notices retained)** |
 | `vendor/utils/` (source/scripts) | `PitchBlackRecoveryProject/vendor_utils` (`7876c9ba...`) + PBRP REBORN | **GPL-3.0** (`Android.mk`, `update-binary` Apache-2.0) | `vendor/utils/LICENSE`, PBRP/osm0sis/Dees_Troy/topjohnwu headers | **Verified (notices retained)** |
 | `vendor/utils/keycheck/` | `vendor_utils/keycheck` (AOSP / CyanogenMod) | **BSD / Apache-2.0** | `MODULE_LICENSE_BSD`, `NOTICE`, C/H headers | **Verified (notices retained)** |
-| `manifest/pbrp.xml` & `patches/build_make/0001-pbrp-build-hooks.patch` | PBRP REBORN | **Apache-2.0** (matching target build/make) / upstream OrangeFox manifest attribution | XML comments + `NOTICE` | **Verified** |
+| Root `*.xml` (`default.xml`, `twrp-default.xml`, `fox.xml`, `remove-minimal.xml`, `pbrp.xml`) & `patches/build_make/0001-pbrp-build-hooks.patch` | OrangeFox `fox_16.0` + PBRP REBORN | **Apache-2.0** (matching target build/make) / upstream OrangeFox manifest attribution | XML comments + `NOTICE` | **Verified** |
 
 ## Excluded / Isolated Items (Not Redistributed in Git)
 

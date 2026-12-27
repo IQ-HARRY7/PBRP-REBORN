@@ -2,9 +2,11 @@
 
 Manifest-native **PitchBlack Recovery Project (PBRP)** source integration targeting **Android 16+** on top of **OrangeFox Recovery `fox_16.0`** (`android-16.0.0_r1`).
 
-`IQ-HARRY7/PBRP-REBORN` is registered as a first-class Android `repo` project (`pbrp-reborn`) via [`manifest/pbrp.xml`](manifest/pbrp.xml) and exposes `bootable/recovery`, `vendor/pb`, and `vendor/utils` through `repo`-managed directory `<linkfile>` entries.
+`IQ-HARRY7/PBRP-REBORN` is a direct Android `repo` manifest repository (root [`default.xml`](default.xml), [`twrp-default.xml`](twrp-default.xml), [`fox.xml`](fox.xml), [`remove-minimal.xml`](remove-minimal.xml), [`pbrp.xml`](pbrp.xml)) matching the official **PBRP** (`manifest_pb`) and **OrangeFox** (`Manifest`) sync workflow — exposing `bootable/recovery`, `vendor/pb`, and `vendor/utils` via `repo`-managed directory `<linkfile>` entries.
 
-> **Current status**: Manifest integration, isolated project-only `repo sync`, full 413-project shallow upstream `repo sync` (`--depth=1`, `81G`), and static validation **passed** on `fix/manifest-native-source-integration` ([PR #1](https://github.com/IQ-HARRY7/PBRP-REBORN/pull/1), awaiting review/merge into `android-16.0`). **Compilation, runtime, and device testing have NOT been performed** (AOSP 16 prebuilts require an `x86_64` Linux build host). See [PBRP_REBORN_STATUS.md](PBRP_REBORN_STATUS.md).
+> **Just putting some personal efforts to bring up support for Modern devices.**
+
+> **Current status**: Manifest integration, isolated project-only `repo sync`, full 413-project shallow upstream `repo sync` (`--depth=1`, `81G`), and static validation **passed** (PR #1 and PR #2 merged into `android-16.0`; root `repo` manifest update pushed on `fix/manifest-native-source-integration`). **Compilation, runtime, and device testing have NOT been performed** (AOSP 16 prebuilts require an `x86_64` Linux build host). See [PBRP_REBORN_STATUS.md](PBRP_REBORN_STATUS.md).
 
 ---
 
@@ -34,52 +36,37 @@ Requires only `git`, `python3`, `bash`, and (for sync checks) `repo`.
 
 ---
 
-## 2. How to Sync Properly
+## 2. How to Sync (Standard `repo` Workflow)
 
-### Option A — Automated Sync Script (Recommended)
-
-Clone this repository first to get `manifest/pbrp.xml`, `scripts/pbrp_sync.sh`, and `patches/build_make/0001-pbrp-build-hooks.patch`:
+Matches official PBRP and OrangeFox — just `repo init` and `repo sync` (no pre-cloning or wrapper scripts required):
 
 ```bash
-# Use -b android-16.0 after PR #1 is merged, or -b fix/manifest-native-source-integration before merge.
-git clone -b fix/manifest-native-source-integration https://github.com/IQ-HARRY7/PBRP-REBORN.git ~/PBRP-REBORN
-cd ~/PBRP-REBORN
+mkdir -p ~/pbrp && cd ~/pbrp
 
-# Full Android 16 workspace (~81 GB shallow)
-./scripts/pbrp_sync.sh --path ~/pbrp-16 -j4
-```
+# Initialize the manifest directly with repo
+# (Use -b android-16.0 once PR #1 is merged)
+repo init --depth=1 -u https://github.com/IQ-HARRY7/PBRP-REBORN.git -b android-16.0
 
-What `pbrp_sync.sh` does:
-1. Initializes `OrangeFox/Manifest` (`fox_16.0`) with `--depth=1` and verifies pinned SHA `57c0eb5f6bba9474940d4009cb54388af89ad716`.
-2. Installs `manifest/pbrp.xml` at `.repo/local_manifests/pbrp.xml` and verifies zero duplicate project paths or `<linkfile>` collisions across all 413 projects.
-3. Runs `repo sync -c -j4 --no-clone-bundle --no-tags` (checks out `pbrp-reborn` and creates `bootable/recovery`, `vendor/pb`, and `vendor/utils` symlinks via `repo`).
-4. Applies `patches/build_make/0001-pbrp-build-hooks.patch` to `build/make`.
-5. Emits `pbrp_pinned_manifest.xml` (`repo manifest -r`) and `pbrp_sync_report.json`.
+# Sync all 413 projects (~81 GB shallow)
+repo sync -c -j$(nproc --all) --no-clone-bundle --no-tags
 
-For a low-storage manifest/project check (~74 MB, no AOSP sync):
-```bash
-./scripts/pbrp_sync.sh --path ~/pbrp-smoke --project-only -j2
-```
-
-### Option B — Manual `repo` Sync
-
-```bash
-mkdir -p ~/pbrp-16 && cd ~/pbrp-16
-repo init -u https://gitlab.com/OrangeFox/Manifest.git -b fox_16.0 --depth=1 --no-clone-bundle
-mkdir -p .repo/local_manifests
-cp ~/PBRP-REBORN/manifest/pbrp.xml .repo/local_manifests/pbrp.xml
-repo sync -c -j4 --no-clone-bundle --no-tags
-git -C build/make apply ~/PBRP-REBORN/patches/build_make/0001-pbrp-build-hooks.patch
+# Apply the 3-hunk build/make hook (exports PB_* to twrpVarsPlugin and preserves breakfast())
+git -C build/make apply ../../pbrp-reborn/patches/build_make/0001-pbrp-build-hooks.patch
 ```
 
 ### Updating Later
 
 ```bash
-cd ~/pbrp-16
+cd ~/pbrp
+repo sync -c -j$(nproc --all) --no-clone-bundle --no-tags
+```
+
+Or sync only PBRP:
+```bash
 repo sync -c --no-clone-bundle --no-tags pbrp-reborn
 ```
 
-*(Note: `manifest/pbrp.xml` tracks `revision="android-16.0"`. To test an unmerged branch in a local sync, override `revision=` in your copy at `.repo/local_manifests/pbrp.xml`.)*
+*(Note: `pbrp.xml` pins `revision="android-16.0"`. Before PR #1 is merged, you can inspect the PR branch manifest directly with `repo init --depth=1 -u https://github.com/IQ-HARRY7/PBRP-REBORN.git -b fix/manifest-native-source-integration`. An optional low-storage helper script also exists at `scripts/pbrp_sync.sh`.)*
 
 ---
 
@@ -246,20 +233,9 @@ Each upstream component retains its own original copyright notices and license �
 - **Android Open Source Project (AOSP)** — `android-16.0.0_r1` (Apache-2.0)
 - **CyanogenMod (`keycheck`)** — Copyright (C) 2010 AOSP, 2015–2016 The CyanogenMod Project (BSD / Apache-2.0)
 - **PBRP REBORN integration layer & documentation** — Copyright (C) 2026 PBRP REBORN Contributors
-## Just putting some personal efforts to bring up support for Modern devices. 
 
-
-## Documentation & Audit Deliverables
-
-See [LICENSE](LICENSE), [NOTICE](NOTICE), and [PBRP_REBORN_LICENSE_AUDIT.md](PBRP_REBORN_LICENSE_AUDIT.md) (including items marked `UNRESOLVED` pending verification before redistribution).
+Some OrangeFox source code is used to build this; all OrangeFox license and copyright headers are preserved. Credits go to PitchBlack Recovery Project and OrangeFox Recovery Project. See [LICENSE](LICENSE), [NOTICE](NOTICE), and [PBRP_REBORN_LICENSE_AUDIT.md](PBRP_REBORN_LICENSE_AUDIT.md) (including items marked `UNRESOLVED` pending verification before redistribution).
 
 ## AI-Assisted Development Notice
 
-Portions of this Android 16+ integration — including manifest modernization, C++ porting, build-graph and UI cross-reference auditing, static validation scripts, and documentation — were developed with **AI assistance** under project direction. All AI-assisted changes remain subject to human code review, full `x86_64` compilation, runtime testing, device validation, and final license verification before release.
-Each component keeps its own original license (Apache-2.0, GPL-3.0-or-later, BSD); see [LICENSE](LICENSE), [NOTICE](NOTICE), and [PBRP_REBORN_LICENSE_AUDIT.md](PBRP_REBORN_LICENSE_AUDIT.md) (including items marked `UNRESOLVED`).
-
-## Copyright 
-some OrangeFox Source code is used to build this. the OrangeFox licence & Copyright headers are preserved. All credits goes to Pitch Black recovery project & OrangeFox recovery project.
-
-## AI Assisted development 
-Agentic AI is used to build this. (Antigravity)
+Agentic AI (Antigravity) was used to assist with parts of this Android 16+ integration — including manifest modernization, C++ porting, build-graph and UI cross-reference auditing, static validation scripts, and documentation — under project direction. All AI-assisted changes remain subject to human code review, full `x86_64` compilation, runtime testing, device validation, and final license verification before release.

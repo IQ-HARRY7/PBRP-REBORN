@@ -7,7 +7,7 @@
 ## Explicit Validation State (Directive Section 15 / Mandate Section 10)
 
 - **Source integration**: ready for PR review on `fix/manifest-native-source-integration` (`android-16.0` @ `0684c59` kept intact; not merged yet; some optional prebuilt tool archives and font licenses remain explicitly unresolved/isolated).
-- **Manifest integration**: **pass** (`manifest/pbrp.xml` registers `IQ-HARRY7/PBRP-REBORN` as first-class `repo` project `pbrp-reborn` with directory `<linkfile>`s for `bootable/recovery`, `vendor/pb`, `vendor/utils`; zero duplicate paths across 413 projects).
+- **Manifest integration**: **pass** (root `default.xml` + `twrp-default.xml` + `fox.xml` + `remove-minimal.xml` + `pbrp.xml` enables direct `repo init -u https://github.com/IQ-HARRY7/PBRP-REBORN.git -b android-16.0 && repo sync` matching official PBRP/OrangeFox; zero duplicate paths across 413 projects).
 - **PBRP project-only sync (`7d16bc7`)**: **pass** (`SYNC1_RC=0`, `SYNC2_RC=0`, exact commit `7d16bc7a3d17b2eb5821cdea94615ed284b2632c`, all 3 linkfiles valid inside workspace, `74M`).
 - **Full 413-project upstream shallow sync (`fox_16.0` + `7d16bc7`)**: **pass** (`SYNC_RC=0`, `PIN_RC=0`, `32m04s`, `81G`, `413/413` projects checked out and pinned to 40-char SHAs, `0` missing dirs, `0` HEAD mismatches, `13/13` linkfiles valid, `31/31` required deps present, `build/make` patch `git apply --check` OK; see [PBRP_REBORN_SYNC_VALIDATION.md](PBRP_REBORN_SYNC_VALIDATION.md)).
 - **Static validation**: **pass** (`Passed: 82 | Warnings: 0 | Errors: 0` via `scripts/validate_pbrp.py` with live `OrangeFox/build/make` — static-only, no compilation).
@@ -30,7 +30,7 @@
 
 ## Open Items / Unresolved Blockers
 
-1. Review and merge [PR #1](https://github.com/IQ-HARRY7/PBRP-REBORN/pull/1) (`fix/manifest-native-source-integration` → `android-16.0`) so default `repo sync pbrp-reborn` pulls all corrective commits.
+1. Merge the root `default.xml` manifest update (`fix/manifest-native-source-integration` → `android-16.0`) so `repo init -u https://github.com/IQ-HARRY7/PBRP-REBORN.git -b android-16.0 && repo sync` works directly on `android-16.0`. (Previous PR #1 and PR #2 are merged.)
 2. Run a full Android 16 build on an `x86_64` host with a real Android 16 device tree (`breakfast <codename> userdebug && mka pbrp`, verifying `libfoxui` PBRP theme loading, `keycheck` static link under A16 `lld`, and `orscmd`).
 3. Verify per-font licenses for the 7 TTF files in `bootable/recovery/gui/theme/common/fonts/` and prebuilt `me.twrp.twrpapp.apk` / `7za` notices before redistribution.
 4. Add pinned `sha256` + verified license metadata to `vendor/utils/pb_tools.json` before enabling downloads of any legacy `PBRP/tools/*.zip` archives.

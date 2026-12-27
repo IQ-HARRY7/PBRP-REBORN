@@ -7,26 +7,23 @@ Quick reference companion to [README.md](README.md) (which holds the full device
 - **Compilation**: `linux-x86_64`, 16–32 GB+ RAM, ~100–130 GB free disk (`81G` shallow sync + `out/`).
 - **Sync / static validation only**: works on Linux `aarch64` or `x86_64` with `git`, `python3`, `patch`, `bash`, and Google `repo` (`v2.75` tested).
 
-## 2. Sync Commands
+## 2. Sync (Standard `repo` Workflow)
+
+Matches official PBRP (`manifest_pb`) and OrangeFox (`Manifest`) directly:
 
 ```bash
-# Use -b android-16.0 once PR #1 is merged.
-git clone -b fix/manifest-native-source-integration https://github.com/IQ-HARRY7/PBRP-REBORN.git ~/PBRP-REBORN
-cd ~/PBRP-REBORN
-
-# Low-storage PBRP-only check (~74 MB)
-./scripts/pbrp_sync.sh --path ~/pbrp-smoke --project-only -j2
-
-# Full shallow Android 16 workspace (~81 GB)
-./scripts/pbrp_sync.sh --path ~/pbrp-16 -j4
+mkdir -p ~/pbrp && cd ~/pbrp
+repo init --depth=1 -u https://github.com/IQ-HARRY7/PBRP-REBORN.git -b android-16.0
+repo sync -c -j$(nproc --all) --no-clone-bundle --no-tags
+git -C build/make apply ../../pbrp-reborn/patches/build_make/0001-pbrp-build-hooks.patch
 ```
 
-`pbrp_sync.sh` enforces OrangeFox manifest SHA `57c0eb5f6bba9474940d4009cb54388af89ad716`, installs `manifest/pbrp.xml` at `.repo/local_manifests/pbrp.xml`, validates zero path/linkfile collisions across 413 projects, syncs `pbrp-reborn` (linking `bootable/recovery`, `vendor/pb`, `vendor/utils`), applies `patches/build_make/0001-pbrp-build-hooks.patch` in full-sync mode, and writes `pbrp_pinned_manifest.xml` + `pbrp_sync_report.json`.
+Root manifest files (`default.xml`, `twrp-default.xml`, `fox.xml`, `remove-minimal.xml`, `pbrp.xml`) compose all 413 projects (based on `OrangeFox/Manifest` `fox_16.0` @ `57c0eb5f6bba9474940d4009cb54388af89ad716`), check out `pbrp-reborn`, and expose `bootable/recovery`, `vendor/pb`, and `vendor/utils` via `repo` `<linkfile>` entries.
 
 ## 3. Update & Device Tree
 
 ```bash
-cd ~/pbrp-16
+cd ~/pbrp
 repo sync -c --no-clone-bundle --no-tags pbrp-reborn
 ```
 
@@ -35,7 +32,7 @@ Place device trees under `device/<vendor>/<codename>/` (via `.repo/local_manifes
 ## 4. Build (`x86_64` Host Only)
 
 ```bash
-cd ~/pbrp-16
+cd ~/pbrp
 export ALLOW_MISSING_DEPENDENCIES=true
 export PB_BUILD_DEVICE=<codename>
 source build/envsetup.sh
