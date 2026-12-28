@@ -233,6 +233,18 @@ void DataManager::get_device_id(void) {
 		return;
 	}
 
+	// Fallback to serialno properties for Android 12+ bootconfig devices
+	if (property_get("ro.serialno", line, "") > 0 ||
+	    property_get("ro.boot.serialno", line, "") > 0) {
+		snprintf(device_id, DEVID_MAX, "%s", line);
+		sanitize_device_id(device_id);
+		if (device_id[0] != 0) {
+			LOGINFO("=> serial from property: '%s'\n", device_id);
+			mConst.SetValue("device_id", device_id);
+			return;
+		}
+	}
+
 	strcpy(device_id, "serialno");
 	LOGINFO("=> device id not found, using '%s'\n", device_id);
 	mConst.SetValue("device_id", device_id);
@@ -877,6 +889,7 @@ void DataManager::SetDefaultValues()
   mConst.SetValue(PB_ACTUAL_BUILD_VAR, PB_BUILD);
   mConst.SetValue(PB_TMP_SCRIPT_DIR, "/tmp/pb");
   mConst.SetValue(PB_COMPATIBILITY_DEVICE, PB_DEVICE);
+  mData.SetValue("pb_current_page", "main");
   mData.SetValue(PB_INSTALL_PREBUILT_ZIP, "0");
   mData.SetValue(PB_CALL_DEACTIVATION, "0");
   mPersist.SetValue(PB_DISABLE_SECURE_BOOT, "0");
