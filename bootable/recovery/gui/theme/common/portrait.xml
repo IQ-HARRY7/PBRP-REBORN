@@ -381,7 +381,7 @@
 			<text style="text_sub_header">
 				<condition var1="tw_no_cpu_temp" var2="0"/>
 				<placement x="%col1_x_header%" y="%row4_header_y%"/>
-				<text>PBRP-%tw_version%</text>
+				<text>PBRP-%pb_actual_build%</text>
 			</text>
 
 			<!-- Buttons -->

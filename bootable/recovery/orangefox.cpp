@@ -1126,7 +1126,7 @@ void Fox_Post_Zip_Install(const int result)
 
 #ifdef OF_BLOCK_OPERATIONS_AFTER_ROM_FLASH
 	TWFunc::Fox_Property_Set("fox_block_operations_pending_reboot", "blocking");
-	gui_print_color("warning", "\n\nYou must now reboot OrangeFox - immediately!\n\nDo NOT attempt anything else, without first rebooting OrangeFox.\n");
+	gui_print_color("warning", "\n\nYou must now reboot PitchBlack Recovery Project - immediately!\n\nDo NOT attempt anything else, without first rebooting recovery.\n");
 #endif
      }
 }

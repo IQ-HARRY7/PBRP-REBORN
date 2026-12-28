@@ -87,13 +87,18 @@ GUIButton::GUIButton(xml_node<>* node)
 
 	int x = 0, y = 0, w = 0, h = 0;
 	TextPlacement = TOP_LEFT;
+	LText = TOP_LEFT;
 	if (mButtonImg) {
 		mButtonImg->GetRenderPos(x, y, w, h);
 	} else if (hasFill) {
 		LoadPlacement(FindNode(node, "placement"), &x, &y, &w, &h, &TextPlacement);
 	}
-	SetRenderPos(x, y, w, h);
 	if (mButtonLabel) {
+		TextPlacement = (Placement)LoadAttrInt(FindNode(node, "placement"), "textplacementmain", TOP_LEFT);
+		LText = (Placement)LoadAttrInt(FindNode(node, "placement"), "large", TOP_LEFT);
+	}
+	SetRenderPos(x, y, w, h);
+	if (mButtonLabel && TextPlacement == TOP_LEFT) {
 		TextPlacement = (Placement)LoadAttrInt(FindNode(node, "placement"), "textplacement", TOP_LEFT);
 		if (TextPlacement != TEXT_ONLY_RIGHT) {
 			mButtonLabel->scaleWidth = 1;
@@ -219,8 +224,28 @@ int GUIButton::SetRenderPos(int x, int y, int w, int h)
 
 	mTextH = 0;
 	mTextW = 0;
-	mIconX = mRenderX + ((mRenderW - mIconW) / 2);
-	if (mButtonLabel)   mButtonLabel->GetCurrentBounds(mTextW, mTextH);
+	if (mButtonLabel) {
+		if (TextPlacement == TOP_RIGHT || TextPlacement == BOTTOM_LEFT || TextPlacement == BOTTOM_RIGHT) {
+			mButtonLabel->SetPlacement(TOP_LEFT);
+			mButtonLabel->scaleWidth = 1;
+			mButtonLabel->SetMaxWidth(0);
+		}
+		mButtonLabel->GetCurrentBounds(mTextW, mTextH);
+	}
+	if (TextPlacement == TOP_RIGHT || TextPlacement == BOTTOM_LEFT) {
+		int gap = mRenderW - mIconW - mTextW;
+		if (gap < 0) gap = 0;
+		mIconX = mRenderX + (LText ? (gap / 20) : (gap / 10));
+		if (mIconX < mRenderX + 12)
+			mIconX = mRenderX + 12;
+	} else if (TextPlacement == BOTTOM_RIGHT) {
+		int gap = mRenderW - mIconW - mTextW;
+		mIconX = mRenderX + (gap > 0 ? (gap / 2) : 12);
+		if (mIconX < mRenderX + 12)
+			mIconX = mRenderX + 12;
+	} else {
+		mIconX = mRenderX + ((mRenderW - mIconW) / 2);
+	}
 	if (mTextW && TextPlacement == TEXT_ONLY_RIGHT)
 	{
 		mRenderW += mTextW + 5;
@@ -229,11 +254,30 @@ int GUIButton::SetRenderPos(int x, int y, int w, int h)
 	if (mIconH == 0 || mTextH == 0 || mIconH + mTextH > mRenderH)
 	{
 		mIconY = mRenderY + (mRenderH / 2) - (mIconH / 2);
+		if (mButtonLabel && (TextPlacement == TOP_RIGHT || TextPlacement == BOTTOM_LEFT || TextPlacement == BOTTOM_RIGHT)) {
+			mTextX = mIconX + mIconW + (mIconW > 0 ? 10 : 0);
+			mTextY = mRenderY + (mRenderH - mTextH) / 2;
+		}
 	}
 	else
 	{
 		int divisor = mRenderH - (mIconH + mTextH);
 		mIconY = mRenderY + (divisor / 3);
+		if (TextPlacement == TOP_RIGHT) {
+			mIconY = mRenderY + (divisor / 5);
+			mTextY = mIconY + (mIconH > mTextH ? mIconH - mTextH : 0);
+			mTextX = mIconX + mIconW + 10;
+		} else if (TextPlacement == BOTTOM_LEFT || TextPlacement == BOTTOM_RIGHT) {
+			mIconY = mRenderY + (mRenderH - mIconH) / 2;
+			mTextY = mRenderY + (mRenderH - mTextH) / 2;
+			mTextX = mIconX + mIconW + 10;
+		}
+	}
+
+	if (mButtonLabel && (TextPlacement == TOP_RIGHT || TextPlacement == BOTTOM_LEFT || TextPlacement == BOTTOM_RIGHT)) {
+		int availW = mRenderW - (mTextX - mRenderX) - 12;
+		if (availW > 0)
+			mButtonLabel->SetMaxWidth(availW);
 	}
 
 	if (mButtonLabel)   mButtonLabel->SetRenderPos(mTextX, mTextY);

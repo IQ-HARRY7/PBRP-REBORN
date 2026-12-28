@@ -92,6 +92,19 @@ else
     pbrpimage := $(INSTALLED_RECOVERYIMAGE_TARGET) $(RECOVERY_RESOURCE_ZIP)
 endif
 
+# --- PBRP Post-Build Branding Hook ---
+# Override OrangeFox's FOX_VENDOR recipe variable (expanded lazily in
+# build/make/core/Makefile) so mka recoveryimage/bootimage/vendorbootimage
+# emit the PBRP banner and PBRP-<ver>-<type>-<device>.{img,zip} filenames
+# while keeping vendor/recovery prebuilts and tooling untouched under the hood.
+ifneq ($(NOT_ORANGEFOX),1)
+    ifneq ($(FOX_VENDOR),)
+        ifneq ($(wildcard vendor/recovery/OrangeFox_A16.sh),)
+            FOX_VENDOR := vendor/utils/build/pbrp_vendor_hook.sh
+        endif
+    endif
+endif
+
 # --- Main Build Task ---
 PB_KEYCHECK_DEP := $(if $(filter keycheck,$(PRODUCT_PACKAGES)),keycheck)
 .PHONY: pbrp

@@ -1,19 +1,18 @@
 # PBRP REBORN — Status
 
 **Repository**: `https://github.com/IQ-HARRY7/PBRP-REBORN.git`
-**Repair Branch**: `fix/manifest-native-source-integration` (branched from `android-16.0` @ `0684c59295cbc7fff0cac7dc6c79d247ed23fff2`)
+**Active Fix Branch**: `fix/ui-overlap-console-errors-branding` (branched from `android-16.0` @ `af283e1`)
 **Local Build Policy**: **Prohibited** (no `make`, `m`, `mka`, `ninja`, `gcc`, `g++`, `clang` invoked locally).
 
 ## Explicit Validation State (Directive Section 15 / Mandate Section 10)
 
-- **Source integration**: ready for PR review on `fix/manifest-native-source-integration` (`android-16.0` @ `0684c59` kept intact; not merged yet; some optional prebuilt tool archives and font licenses remain explicitly unresolved/isolated).
-- **Manifest integration**: **pass** (root `default.xml` + `twrp-default.xml` + `fox.xml` + `remove-minimal.xml` + `pbrp.xml` checks out `bootable/recovery`, `vendor/pb`, `vendor/utils` as **real directories** from `recovery-16.0`, `vendor-pb-16.0`, `vendor-utils-16.0` — zero symlinks / zero `pbrp-reborn/` wrapper dir; 415 projects).
-- **Build validation**: **failed on previous symlink layout, fix awaiting re-test** (`udon` on `x86_64` passed `breakfast udon userdebug`, then failed Soong bootstrap at `//pbrp-reborn/bootable/recovery/tools/image_generator` vs `//external/icu/icu4j:icu4j` visibility; symlink layout replaced by real-directory subtree branches on `fix/soong-real-dirs-no-symlink`).
+- **Source integration**: PRs #1–#4 merged into `android-16.0` (`af283e1`). PR #5 (`fix/ui-overlap-console-errors-branding`) ready for review with Entry 010 UI/console/branding/APEX fixes synced to `recovery-16.0` and `vendor-utils-16.0`.
+- **Manifest integration**: **pass** (root `default.xml` + `twrp-default.xml` + `fox.xml` + `remove-minimal.xml` + `pbrp.xml` checks out `bootable/recovery`, `vendor/pb`, `vendor/utils` as **real directories** from `recovery-16.0`, `vendor-pb-16.0`, `vendor-utils-16.0`; zero symlinks; 415 projects).
+- **Build validation**: **pass on real `x86_64` build** (OnePlus `udon`, `recovery-16.0` @ `ef6539b`, Soong bootstrap passed and produced flashable `.img` + `.zip`; rebuild pending after PR #5 to verify `PBRP-4.0-UNOFFICIAL-udon.{img,zip}` + banner).
 - **PBRP project-only sync (`7d16bc7`)**: **pass** (`SYNC1_RC=0`, `SYNC2_RC=0`, exact commit `7d16bc7a3d17b2eb5821cdea94615ed284b2632c`, all 3 linkfiles valid inside workspace, `74M`).
 - **Full 413-project upstream shallow sync (`fox_16.0` + `7d16bc7`)**: **pass** (`SYNC_RC=0`, `PIN_RC=0`, `32m04s`, `81G`, `413/413` projects checked out and pinned to 40-char SHAs, `0` missing dirs, `0` HEAD mismatches, `13/13` linkfiles valid, `31/31` required deps present, `build/make` patch `git apply --check` OK; see [PBRP_REBORN_SYNC_VALIDATION.md](PBRP_REBORN_SYNC_VALIDATION.md)).
-- **Static validation**: **pass** (`scripts/validate_pbrp.py` with live `OrangeFox/build/make` — static-only, no compilation).
-- **Runtime validation**: **not performed**.
-- **Device validation**: **not performed**.
+- **Static validation**: **pass** (`scripts/validate_pbrp.py` — static-only, no compilation; includes Entry 010 regression checks).
+- **Runtime / device validation**: **booted on OnePlus `udon` (Android 14 ROM / SDK 34, kernel `5.10.209`)** — Entry 010 fixes main-screen text overlap, 21+ missing `en.xml` strings (`0` remaining), `E:Unable to locate page ()`, `twrpApex.cpp` `EOVERFLOW` use-after-close, `bootconfig` serialno fallback, and `OrangeFox` build-end/welcome branding. `/data` metadata decryption failure remains device-tree/ROM-side (`device_oneplus_udon`: missing `qcom_decrypt*.rc` and KeyMint vs `keymaster 4.x`). Re-flash pending after PR #5.
 
 ## All 10 Required Deliverables
 
@@ -30,7 +29,7 @@
 
 ## Open Items / Unresolved Blockers
 
-1. Merge the root `default.xml` manifest update (`fix/manifest-native-source-integration` → `android-16.0`) so `repo init -u https://github.com/IQ-HARRY7/PBRP-REBORN.git -b android-16.0 && repo sync` works directly on `android-16.0`. (Previous PR #1 and PR #2 are merged.)
-2. Run a full Android 16 build on an `x86_64` host with a real Android 16 device tree (`breakfast <codename> userdebug && mka pbrp`, verifying `libfoxui` PBRP theme loading, `keycheck` static link under A16 `lld`, and `orscmd`).
+1. Merge PR #5 (`fix/ui-overlap-console-errors-branding` → `android-16.0`) and rebuild/reflash on `udon` (`repo sync` pulls updated `recovery-16.0` and `vendor-utils-16.0`) to verify Entry 010 fixes on hardware (main cards, console log cleanliness, `PBRP-4.0-UNOFFICIAL-udon.{img,zip}`, PitchBlack build banner, APEX loop mount).
+2. Fix `device_oneplus_udon` decryption integration (missing `/init.recovery.services.qcom_decrypt*.rc` and KeyMint vs `keymaster 4.x`) in the device tree (not generic PBRP recovery).
 3. Verify per-font licenses for the 7 TTF files in `bootable/recovery/gui/theme/common/fonts/` and prebuilt `me.twrp.twrpapp.apk` / `7za` notices before redistribution.
 4. Add pinned `sha256` + verified license metadata to `vendor/utils/pb_tools.json` before enabling downloads of any legacy `PBRP/tools/*.zip` archives.

@@ -253,9 +253,47 @@ def check_cpp_vendor_and_vars():
         (os.path.isfile(os.path.join(REPO, "vendor/pb/build/fingerprint.mk")), "vendor/pb/build/fingerprint.mk present"),
         (os.path.isfile(os.path.join(REPO, "vendor/utils/scripts/tools_updater.py")), "vendor/utils/scripts/tools_updater.py present"),
         (os.path.isfile(os.path.join(REPO, "bootable/recovery/prebuilt/me.twrp.twrpapp.apk")), "me.twrp.twrpapp.apk present for installapp"),
+        ("textplacementmain" in open(os.path.join(rec, "gui/button.cpp"), encoding="utf-8").read() and "Placement LText;" in open(os.path.join(rec, "gui/objects.hpp"), encoding="utf-8").read(), "gui/button.cpp + objects.hpp support PBRP textplacementmain & LText"),
+        ("pb_current_page" in open(os.path.join(rec, "gui/action.cpp"), encoding="utf-8").read() and "if (page_name.empty())" in open(os.path.join(rec, "gui/action.cpp"), encoding="utf-8").read(), "gui/action.cpp tracks pb_current_page and guards empty page target"),
+        (open(os.path.join(rec, "twrpApex.cpp"), encoding="utf-8").read().find("lseek(fd, 0, SEEK_END)") < open(os.path.join(rec, "twrpApex.cpp"), encoding="utf-8").read().find("LOOP_SET_FD"), "twrpApex.cpp measures apex_size before close(fd) (no EOVERFLOW use-after-close)"),
+        ("PBRP-%pb_actual_build%" in open(os.path.join(rec, "gui/theme/common/portrait.xml"), encoding="utf-8").read(), "portrait.xml main header shows PBRP-%pb_actual_build%"),
+        ("pbrp_vendor_hook.sh" in open(os.path.join(REPO, "vendor/utils/build/tasks/pbrp.mk"), encoding="utf-8").read() and os.path.isfile(os.path.join(REPO, "vendor/utils/build/pbrp_vendor_hook.sh")), "pbrp.mk overrides FOX_VENDOR with PBRP branding hook"),
     ]
     for cond, msg in checks:
         ok(msg) if cond else fail(msg)
+
+    # Verify all C++ translation lookup keys and usb_storage exist in en.xml
+    en_xml = os.path.join(rec, "gui/theme/common/languages/en.xml")
+    en_keys = {el.attrib["name"] for el in ET.parse(en_xml).findall(".//string") if "name" in el.attrib}
+    t_pats = (
+        re.compile(r'gui_msg\s*\(\s*"([a-zA-Z0-9_]+)[="]'),
+        re.compile(r'gui_msg\s*\(\s*Msg\s*\([^)]*?"([a-zA-Z0-9_]+)[="]'),
+        re.compile(r'gui_err\s*\(\s*"([a-zA-Z0-9_]+)[="]'),
+        re.compile(r'gui_warn\s*\(\s*"([a-zA-Z0-9_]+)[="]'),
+        re.compile(r'gui_highlight\s*\(\s*"([a-zA-Z0-9_]+)[="]'),
+        re.compile(r'gui_lookup\s*\(\s*"([a-zA-Z0-9_]+)"'),
+        re.compile(r'gui_parse_text\s*\(\s*"\{@([a-zA-Z0-9_]+)'),
+        re.compile(r'PageManager::GetResources\(\)->FindString\(\s*"([a-zA-Z0-9_]+)"'),
+        re.compile(r'translate\s*\(\s*"([a-zA-Z0-9_]+)"'),
+    )
+    missing_i18n = set()
+    for root_dir, _, files in os.walk(rec):
+        if any(skip in root_dir for skip in ("prebuilt", "tools", "gui/theme")):
+            continue
+        for fn in files:
+            if not fn.endswith((".cpp", ".h", ".hpp")):
+                continue
+            txt = open(os.path.join(root_dir, fn), encoding="utf-8", errors="replace").read()
+            for pat in t_pats:
+                for m in pat.finditer(txt):
+                    if m.group(1) not in en_keys:
+                        missing_i18n.add(m.group(1))
+    if "usb_storage" not in en_keys:
+        missing_i18n.add("usb_storage")
+    if missing_i18n:
+        fail(f"Missing en.xml string resources referenced by C++: {sorted(missing_i18n)}")
+    else:
+        ok(f"All C++ translation keys and usb_storage present in en.xml ({len(en_keys)} keys)")
 
     compat_txt = open(os.path.join(REPO, "vendor/pb/config/pbrp_vars_compat.mk"), encoding="utf-8").read()
     pairs = re.findall(r"\b(PB_[A-Z0-9_]+):((?:FOX|OF)_[A-Z0-9_]+)\b", compat_txt)
@@ -283,6 +321,7 @@ def check_syntax_and_hygiene():
         "vendor/utils/vendorsetup.sh",
         "vendor/utils/scripts/fetch_pbrp_tools.sh",
         "vendor/utils/updater/update-binary",
+        "vendor/utils/build/pbrp_vendor_hook.sh",
     ):
         res = subprocess.run(["bash", "-n", os.path.join(REPO, rel)], capture_output=True, text=True)
         ok(f"bash -n OK: {rel}") if res.returncode == 0 else fail(f"bash -n failed ({rel}): {res.stderr.strip()}")

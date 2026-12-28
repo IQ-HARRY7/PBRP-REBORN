@@ -2682,8 +2682,8 @@ void TWFunc::Welcome_Message(void)
     }
 
     gui_print("--------------------------\n");
-    gui_msg(Msg(msg::kGreen, "fox_welcome=Welcome to OrangeFox Recovery!"));
-    gui_msg(Msg("fox_release=[Release]   : {1}")(FOX_BUILD));
+    gui_msg(Msg(msg::kGreen, "fox_welcome=Welcome to PitchBlack Recovery Project!"));
+    gui_msg(Msg("fox_release=[Release]   : {1}")(PB_BUILD));
     gui_msg(Msg("fox_variant=[Variant]   : {1}")(FOX_VARIANT));
     gui_msg(Msg("fox_codebase=[Codebase]  : {1}, {2}")
         (Fox_Property_Get("ro.build.version.sdk").c_str())
@@ -2697,12 +2697,12 @@ void TWFunc::Welcome_Message(void)
 #endif
     gui_msg(Msg("fox_build_date=[Build date]: {1}")(DataManager::GetStrValue("FOX_BUILD_DATE_REAL").c_str()));
 
-    if (uppercase(FOX_BUILD) == "UNOFFICIAL")
+    if (uppercase(FOX_BUILD_TYPE) == "UNOFFICIAL")
         gui_msg(Msg(msg::kWarning, "fox_build_type_unofficial=[Build type]: Unofficial. No official support for unofficial builds"));
     else {
         gui_msg(Msg("fox_build_type=[Build type]: {1}")(FOX_BUILD_TYPE));
-        if (uppercase(FOX_BUILD_TYPE) == "BETA" || uppercase(FOX_BUILD_TYPE) == "STABLE") {
-            string tg_link = "https://t.me/OrangeFoxChat";
+        if (uppercase(FOX_BUILD_TYPE) == "BETA" || uppercase(FOX_BUILD_TYPE) == "STABLE" || uppercase(FOX_BUILD_TYPE) == "OFFICIAL") {
+            string tg_link = "https://t.me/pbrpcom";
             gui_msg(Msg("fox_support=[Support]   : {1}")(tg_link.c_str()));
         } else {
             gui_msg(Msg(msg::kWarning, "fox_nosupport=[Support]   : No official support for unknown builds"));
@@ -2713,9 +2713,9 @@ void TWFunc::Welcome_Message(void)
 #endif
 
     gui_print("\n");
-    gui_msg(Msg(msg::kGreen, "fox_websites=OrangeFox websites:"));
-    string download_link = "https://orangefox.download/";
-    string faq_link = "https://wiki.orangefox.tech/guides/";
+    gui_msg(Msg(msg::kGreen, "fox_websites=PitchBlack Recovery websites:"));
+    string download_link = "https://pitchblackrecovery.com/";
+    string faq_link = "https://github.com/PitchBlackRecoveryProject";
     gui_msg(Msg("fox_downloads=[Downloads] : {1}")(download_link.c_str()));
     gui_msg(Msg("fox_faq=[Guides/FAQ]: {1}")(faq_link.c_str()));
 
@@ -4444,17 +4444,17 @@ void TWFunc::Deactivation_Process(void)
 // end
   
   gui_msg(Msg(msg::kProcess, "of_run_process=Starting '{1}' process")
-      ("OrangeFox"));
+      ("PBRP"));
 
 // --- new method, using magiskboot plus a modded script
   int res = TWFunc::Patch_DMVerity_ForcedEncryption_Magisk();
   if (res != 0)
      {
-	gui_msg(Msg(msg::kProcess, "of_run_process_fail=Unable to finish '{1}' process") ("OrangeFox"));
+	gui_msg(Msg(msg::kProcess, "of_run_process_fail=Unable to finish '{1}' process") ("PBRP"));
      }
   else
      {
-    	gui_msg(Msg(msg::kProcess, "of_run_process_done=Finished '{1}' process") ("OrangeFox"));
+    	gui_msg(Msg(msg::kProcess, "of_run_process_done=Finished '{1}' process") ("PBRP"));
      }
   Fox_Force_Deactivate_Process = 0;
   DataManager::SetValue(FOX_FORCE_DEACTIVATE_PROCESS, 0);

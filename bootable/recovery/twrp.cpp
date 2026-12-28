@@ -535,8 +535,8 @@ int main(int argc, char **argv) {
   	TWFunc::Reset_Clock();
 
   	DataManager::GetValue(FOX_COMPATIBILITY_DEVICE, Fox_Current_Device);
-	printf("Starting PitchBlack Recovery Project %s (foundation: OrangeFox %s [%s, core: %s]; built on %s for %s [dev_ver: %s (branch: %s)]; pid %d)\n",
-		PB_BUILD, FOX_BUILD, FOX_VARIANT, FOX_MAIN_VERSION_STR, fox_build_date.c_str(), Fox_Current_Device.c_str(), FOX_CURRENT_DEV_STR, OF_CURRENT_BRANCH, getpid());
+	printf("Starting PitchBlack Recovery Project %s (core: %s [%s]; built on %s for %s [dev_ver: %s (branch: %s)]; pid %d)\n",
+		PB_BUILD, FOX_MAIN_VERSION_STR, FOX_VARIANT, fox_build_date.c_str(), Fox_Current_Device.c_str(), FOX_CURRENT_DEV_STR, OF_CURRENT_BRANCH, getpid());
 
 	// refresh the specific device codename if we have a generic unified codename
 	TWFunc::Fox_Set_Current_Device_CodeName();
