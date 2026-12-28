@@ -1389,11 +1389,11 @@ int TWPartitionManager::Run_Backup(bool adbbackup) {
         	{ 
           	   if (strstr(part_settings.Backup_Folder.c_str(), "data/media/0"))
              		{
-                	   gui_err("fox_internal_fatal_i1=OrangeFox: FATAL ERROR! You cannot backup Internal Storage onto itself!");
+                	   gui_err("fox_internal_fatal_i1=PBRP: FATAL ERROR! You cannot backup Internal Storage onto itself!");
                 	   gui_err("fox_internal_fatal_i2=You MUST change the backup destination to MicroSD/USB-OTG.");
                 	   return false;
              		} 
-             		   else gui_msg("fox_internal_q1=OrangeFox - Internal Storage - take care!");
+             		   else gui_msg("fox_internal_q1=PBRP - Internal Storage - take care!");
         	}
 // DJ9 20/08/2018 }
 			if (!Backup_Partition(&part_settings))

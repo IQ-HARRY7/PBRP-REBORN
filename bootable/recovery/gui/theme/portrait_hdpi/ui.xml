@@ -513,7 +513,7 @@
 				<condition var1="tw_no_cpu_temp" var2="1"/>
 				<font resource="font_o"/>
 				<placement x="%indent%" y="%row1_header_y%"/>
-				<text>%tw_version%</text>
+				<text>%pb_actual_build%</text>
 			</text>
 			<image>
 				<image resource="temp"/>
@@ -632,7 +632,7 @@
 				<condition var1="tw_no_cpu_temp" var2="1"/>
 				<font resource="font_o"/>
 				<placement x="%indent%" y="%row1_header_y%"/>
-				<text>%tw_version%</text>
+				<text>%pb_actual_build%</text>
 			</text>
 			<image>
 				<image resource="temp"/>
@@ -749,7 +749,7 @@
 				<condition var1="tw_no_cpu_temp" var2="1"/>
 				<font resource="font_o"/>
 				<placement x="%indent%" y="%row1_header_y%"/>
-				<text>%tw_version%</text>
+				<text>%pb_actual_build%</text>
 			</text>
 			<image>
 				<image resource="temp"/>
@@ -921,7 +921,7 @@
 				<condition var1="tw_no_cpu_temp" var2="1"/>
 				<font resource="font_o"/>
 				<placement x="%indent%" y="%row1_header_y%"/>
-				<text>%tw_version%</text>
+				<text>%pb_actual_build%</text>
 			</text>
 			<image>
 				<image resource="temp"/>
@@ -992,7 +992,7 @@
 				<condition var1="tw_no_cpu_temp" var2="1"/>
 				<font resource="font_o"/>
 				<placement x="%indent%" y="%row1_header_y%"/>
-				<text>%tw_version%</text>
+				<text>%pb_actual_build%</text>
 			</text>
 			<image>
 				<image resource="temp"/>

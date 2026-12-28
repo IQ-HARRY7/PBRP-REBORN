@@ -714,6 +714,7 @@ protected:
 	COLOR mFillColor;
 	COLOR mHighlightColor;
 	Placement TextPlacement;
+	Placement LText;
 };
 
 class GUIGesture : public GUIObject, public RenderObject, public ActionObject

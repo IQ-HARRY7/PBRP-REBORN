@@ -762,6 +762,14 @@ int GUIAction::page(std::string arg)
 {
   property_set("orangefox.action_complete", "0");
   std::string page_name = gui_parse_text(arg);
+  if (page_name.empty())
+    page_name = "main";
+  std::string cur_page = PageManager::GetCurrentPage();
+  if (!cur_page.empty() && cur_page != page_name &&
+      cur_page != "clear_vars" && cur_page != "action_page" &&
+      cur_page != "singleaction_page") {
+    DataManager::SetValue("pb_current_page", cur_page);
+  }
   return gui_changePage(page_name);
 }
 

@@ -97,15 +97,20 @@ bool twrpApex::mountApexOnLoopbackDevices(std::vector<std::string> apexFiles) {
 		return false;
 	}
 
-	size_t device_no = 0;
 	for (auto&& apexFile:apexFiles) {
 		int num = ioctl(fd, LOOP_CTL_GET_FREE);
+		if (num < 0) {
+			LOGERR("Unable to get free loop device. Reason: %s\n", strerror(errno));
+			close(fd);
+			return false;
+		}
 		std::string loop_device = LOOP_BLOCK_DEVICE_DIR;
 		loop_device = loop_device + "loop" + std::to_string(num);
 		if (!TWFunc::Path_Exists(loop_device)) {
-			int ret = mknod(loop_device.c_str(), S_IFBLK | S_IRUSR | S_IWUSR , makedev(7, device_no));
+			int ret = mknod(loop_device.c_str(), S_IFBLK | S_IRUSR | S_IWUSR , makedev(7, num));
 			if (ret != 0) {
 				LOGERR("Unable to create loop device: %s\n", loop_device.c_str());
+				close(fd);
 				return false;
 			}
 		}
@@ -114,12 +119,13 @@ bool twrpApex::mountApexOnLoopbackDevices(std::vector<std::string> apexFiles) {
 			LOGINFO("Skipping non-existent apex file: %s\n", apexFile.c_str());
 			continue;
 		}
-		bool load_result = loadApexImage(fileToMount, device_no);
+		bool load_result = loadApexImage(fileToMount, static_cast<size_t>(num));
 		if (!load_result) {
+			close(fd);
 			return false;
 		}
-		device_no++;
 	}
+	close(fd);
 	return true;
 }
 
@@ -131,6 +137,14 @@ bool twrpApex::loadApexImage(std::string fileToMount, size_t loop_device_number)
 		LOGERR("unable to open apex file: %s. Reason: %s\n", fileToMount.c_str(), strerror(errno));
 		return false;
 	}
+
+	off_t apex_size = lseek(fd, 0, SEEK_END);
+	if (apex_size < 0) {
+		LOGERR("unable to determine size of apex file: %s. Reason: %s\n", fileToMount.c_str(), strerror(errno));
+		close(fd);
+		return false;
+	}
+	lseek(fd, 0, SEEK_SET);
 
 	std::string loop_device = "/dev/block/loop" + std::to_string(loop_device_number);
 	int loop_fd = open(loop_device.c_str(), O_RDONLY);
@@ -152,8 +166,7 @@ bool twrpApex::loadApexImage(std::string fileToMount, size_t loop_device_number)
 
 	memset(&info, 0, sizeof(struct loop_info64));
 	strlcpy((char*)info.lo_crypt_name, "twrpApex", LO_NAME_SIZE);
-	off_t apex_size = lseek(fd, 0, SEEK_END);
-	info.lo_sizelimit = apex_size;
+	info.lo_sizelimit = static_cast<uint64_t>(apex_size);
 	if (ioctl(loop_fd, LOOP_SET_STATUS64, &info)) {
 		LOGERR("failed to mount loop: %s: %s\n", fileToMount.c_str(), strerror(errno));
 		close(loop_fd);
@@ -161,6 +174,7 @@ bool twrpApex::loadApexImage(std::string fileToMount, size_t loop_device_number)
 	}
 	if (ioctl(loop_fd, BLKFLSBUF, 0) == -1) {
 		LOGERR("Unable to flush loop device buffers\n");
+		close(loop_fd);
 		return false;
 	}
 	if (ioctl(loop_fd, LOOP_SET_BLOCK_SIZE, 4096) == -1) {
