@@ -80,20 +80,25 @@ def check_manifest_native_repo():
         else:
             fail(f"pbrp.xml missing <remove-project name='{pair[0]}' path='{pair[1]}'/>")
 
-    proj = next((p for p in root.findall("project") if p.attrib.get("path") == "pbrp-reborn"), None)
-    if proj is None:
-        fail("pbrp.xml does not declare <project path='pbrp-reborn'>")
-    else:
-        if proj.attrib.get("name") == "PBRP-REBORN" and proj.attrib.get("remote") == "pbrp" and proj.attrib.get("revision") == "android-16.0":
-            ok("pbrp.xml declares PBRP-REBORN @ android-16.0 as first-class repo project")
-        else:
-            fail(f"Unexpected pbrp-reborn project attributes: {proj.attrib}")
-        links = {(lf.attrib.get("src"), lf.attrib.get("dest")) for lf in proj.findall("linkfile")}
-        for rel in ("bootable/recovery", "vendor/pb", "vendor/utils"):
-            if (rel, rel) in links and os.path.isdir(os.path.join(REPO, rel)):
-                ok(f"Valid directory linkfile: {rel} -> {rel}")
+    expected_projects = {
+        "bootable/recovery": "recovery-16.0",
+        "vendor/pb": "vendor-pb-16.0",
+        "vendor/utils": "vendor-utils-16.0",
+    }
+    projs = {p.attrib.get("path"): p for p in root.findall("project")}
+    if "pbrp-reborn" in projs:
+        fail("pbrp.xml must not check out monorepo at path='pbrp-reborn' (breaks AOSP 16 Soong //bootable/recovery visibility)")
+    for rel, rev in expected_projects.items():
+        p = projs.get(rel)
+        if p is None:
+            fail(f"pbrp.xml missing real-directory <project path='{rel}' revision='{rev}'/>")
+        elif p.attrib.get("name") == "PBRP-REBORN" and p.attrib.get("remote") == "pbrp" and p.attrib.get("revision") == rev and not p.findall("linkfile"):
+            if os.path.isdir(os.path.join(REPO, rel)):
+                ok(f"Real-directory repo project (no symlink/linkfile): {rel} @ {rev}")
             else:
-                fail(f"Invalid or missing directory linkfile: {rel}")
+                fail(f"Missing directory in repo: {rel}")
+        else:
+            fail(f"Unexpected project attributes or linkfile on {rel}: {p.attrib}")
 
     # Confirm no stale duplicate manifest/ directory copies remain
     if os.path.exists(os.path.join(REPO, "manifest")):
