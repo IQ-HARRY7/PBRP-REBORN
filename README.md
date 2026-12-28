@@ -2,11 +2,11 @@
 
 Manifest-native **PitchBlack Recovery Project (PBRP)** source integration targeting **Android 16+** on top of **OrangeFox Recovery `fox_16.0`** (`android-16.0.0_r1`).
 
-`IQ-HARRY7/PBRP-REBORN` is a direct Android `repo` manifest repository (root [`default.xml`](default.xml), [`twrp-default.xml`](twrp-default.xml), [`fox.xml`](fox.xml), [`remove-minimal.xml`](remove-minimal.xml), [`pbrp.xml`](pbrp.xml)) matching the official **PBRP** (`manifest_pb`) and **OrangeFox** (`Manifest`) sync workflow — exposing `bootable/recovery`, `vendor/pb`, and `vendor/utils` via `repo`-managed directory `<linkfile>` entries.
+`IQ-HARRY7/PBRP-REBORN` is a direct Android `repo` manifest repository (root [`default.xml`](default.xml), [`twrp-default.xml`](twrp-default.xml), [`fox.xml`](fox.xml), [`remove-minimal.xml`](remove-minimal.xml), [`pbrp.xml`](pbrp.xml)) matching the official **PBRP** (`manifest_pb`) and **OrangeFox** (`Manifest`) sync workflow. It checks out `bootable/recovery` (`recovery-16.0`), `vendor/pb` (`vendor-pb-16.0`), and `vendor/utils` (`vendor-utils-16.0`) as **real directories** (no symlinks / no `pbrp-reborn/` wrapper directory), so AOSP 16 Soong resolves `//bootable/recovery/...` visibility cleanly.
 
 > **Just putting some personal efforts to bring up support for Modern devices.**
 
-> **Current status**: Manifest integration, isolated project-only `repo sync`, full 413-project shallow upstream `repo sync` (`--depth=1`, `81G`), and static validation **passed** (PR #1 and PR #2 merged into `android-16.0`; root `repo` manifest update pushed on `fix/manifest-native-source-integration`). **Compilation, runtime, and device testing have NOT been performed** (AOSP 16 prebuilts require an `x86_64` Linux build host). See [PBRP_REBORN_STATUS.md](PBRP_REBORN_STATUS.md).
+> **Current status**: Root `repo` manifest, real-directory Soong fix (`fix/soong-real-dirs-no-symlink` — fixes `//pbrp-reborn/bootable/recovery/...` visibility error against `//external/icu/icu4j:icu4j` and 18 other AOSP 16 visibility rules), and static validation **passed**. **Compilation, runtime, and device testing have NOT succeeded yet** (awaiting re-test on `x86_64` host after merging this fix). See [PBRP_REBORN_STATUS.md](PBRP_REBORN_STATUS.md).
 
 ---
 
@@ -47,11 +47,22 @@ mkdir -p ~/pbrp && cd ~/pbrp
 # (Use -b android-16.0 once PR #1 is merged)
 repo init --depth=1 -u https://github.com/IQ-HARRY7/PBRP-REBORN.git -b android-16.0
 
-# Sync all 413 projects (~81 GB shallow)
+# Sync all 415 projects (~81 GB shallow)
 repo sync -c -j$(nproc --all) --no-clone-bundle --no-tags
 
 # Apply the 3-hunk build/make hook (exports PB_* to twrpVarsPlugin and preserves breakfast())
-git -C build/make apply ../../pbrp-reborn/patches/build_make/0001-pbrp-build-hooks.patch
+git -C build/make apply ../../.repo/manifests/patches/build_make/0001-pbrp-build-hooks.patch
+```
+
+### Upgrading an Existing Symlink Workspace (`pbrp-reborn/` → Real Directories)
+
+If you previously synced the old `pbrp-reborn` symlink layout (which failed Soong bootstrap with `//pbrp-reborn/bootable/recovery/tools/image_generator` visibility error):
+
+```bash
+cd ~/pbrp
+rm -rf pbrp-reborn bootable/recovery vendor/pb vendor/utils
+repo init -u https://github.com/IQ-HARRY7/PBRP-REBORN.git -b android-16.0
+repo sync -c -j$(nproc --all) --no-clone-bundle --no-tags bootable/recovery vendor/pb vendor/utils
 ```
 
 ### Updating Later
@@ -63,10 +74,17 @@ repo sync -c -j$(nproc --all) --no-clone-bundle --no-tags
 
 Or sync only PBRP:
 ```bash
-repo sync -c --no-clone-bundle --no-tags pbrp-reborn
+repo sync -c --no-clone-bundle --no-tags bootable/recovery vendor/pb vendor/utils
 ```
 
-*(Note: `pbrp.xml` pins `revision="android-16.0"`. Before PR #1 is merged, you can inspect the PR branch manifest directly with `repo init --depth=1 -u https://github.com/IQ-HARRY7/PBRP-REBORN.git -b fix/manifest-native-source-integration`. An optional low-storage helper script also exists at `scripts/pbrp_sync.sh`.)*
+### Maintainer Note: Updating the Three Subtree Branches
+
+`recovery-16.0`, `vendor-pb-16.0`, and `vendor-utils-16.0` are split from `android-16.0` with:
+```bash
+git subtree push origin --prefix=bootable/recovery recovery-16.0
+git subtree push origin --prefix=vendor/pb vendor-pb-16.0
+git subtree push origin --prefix=vendor/utils vendor-utils-16.0
+```
 
 ---
 

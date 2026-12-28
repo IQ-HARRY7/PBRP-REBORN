@@ -8,11 +8,16 @@
 
      Based on OrangeFox/Manifest (fox_16.0 @ 57c0eb5f6bba9474940d4009cb54388af89ad716).
 
-     Registers PBRP-REBORN at path "pbrp-reborn" and exposes its three standard
-     Android workspace directories via supported repo directory <linkfile>s:
-       - pbrp-reborn/bootable/recovery  -> bootable/recovery
-       - pbrp-reborn/vendor/pb          -> vendor/pb
-       - pbrp-reborn/vendor/utils       -> vendor/utils
+     Checks out PBRP's three directories as REAL repo-managed directories (NOT
+     symlinks via linkfile, because AOSP 16 Soong sets FollowSymlinks=false by
+     default and upstream visibility rules require //bootable/recovery/...):
+       - bootable/recovery  (PBRP-REBORN, branch: recovery-16.0)
+       - vendor/pb          (PBRP-REBORN, branch: vendor-pb-16.0)
+       - vendor/utils       (PBRP-REBORN, branch: vendor-utils-16.0)
+
+     These three branches are produced cleanly via `git subtree split` from
+     android-16.0 (single repository, zero duplicate pbrp-reborn/ tree in the
+     Android workspace, zero symlink visibility errors).
 
      Verified upstream projects retained untouched:
        - vendor/recovery  (OrangeFox/vendor/recovery, main)
@@ -33,20 +38,24 @@
     <remote name="pbrp"
             fetch="https://github.com/IQ-HARRY7" />
 
-    <!-- Remove OrangeFox recovery project (replaced by PBRP-REBORN bootable/recovery linkfile) -->
+    <!-- Remove OrangeFox recovery project (replaced by PBRP recovery-16.0) -->
     <remove-project name="bootable/Recovery" path="bootable/recovery" />
 
     <!-- Remove Xiaomi reference device trees so default sync is OEM/SoC-agnostic -->
     <remove-project name="device/mondrian" path="device/xiaomi/mondrian" />
     <remove-project name="device/sm84xx-common" path="device/xiaomi/sm84xx-common" />
 
-    <!-- First-class repo-managed PBRP REBORN project -->
+    <!-- Real directory checkouts (no linkfiles / no pbrp-reborn/ dir scanned by Soong) -->
     <project name="PBRP-REBORN"
-             path="pbrp-reborn"
+             path="bootable/recovery"
              remote="pbrp"
-             revision="android-16.0">
-        <linkfile src="bootable/recovery" dest="bootable/recovery" />
-        <linkfile src="vendor/pb" dest="vendor/pb" />
-        <linkfile src="vendor/utils" dest="vendor/utils" />
-    </project>
+             revision="recovery-16.0" />
+    <project name="PBRP-REBORN"
+             path="vendor/pb"
+             remote="pbrp"
+             revision="vendor-pb-16.0" />
+    <project name="PBRP-REBORN"
+             path="vendor/utils"
+             remote="pbrp"
+             revision="vendor-utils-16.0" />
 </manifest>

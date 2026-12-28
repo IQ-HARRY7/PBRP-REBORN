@@ -186,3 +186,22 @@ Per `PBRP_REBORN_EXECUTION_DIRECTIVE.md`, every meaningful modification, port, e
 - Moved `manifest/pbrp.xml` → root `pbrp.xml`, removed `manifest/`, and placed verified `OrangeFox/Manifest` (`fox_16.0` @ `57c0eb5f6bba9474940d4009cb54388af89ad716`) `default.xml`, `twrp-default.xml`, `fox.xml`, and `remove-minimal.xml` at repo root with `<include name="pbrp.xml"/>` in `default.xml`.
 - Users can now initialize and sync directly with standard `repo init -u https://github.com/IQ-HARRY7/PBRP-REBORN.git -b android-16.0 && repo sync -c -j$(nproc --all) --no-clone-bundle --no-tags` — matching official PBRP (`manifest_pb`) and OrangeFox (`Manifest`) with no wrapper script or manual `.repo/local_manifests/` copy.
 - Updated `scripts/validate_pbrp.py`, `scripts/pbrp_sync.sh`, `README.md`, `PBRP_REBORN_SOURCE_SETUP.md`, and `PBRP_REBORN_ARCHITECTURE.md`.
+
+---
+
+## 2026-12-28 — Entry 009: Fix Critical AOSP 16 Soong Bootstrap Visibility Failure (Remove `linkfile` Symlinks)
+
+- **Reported build failure** (`out/error.txt` + `out/IMG_20261228_082345_910.jpg`, device `udon`, `breakfast udon userdebug && mka recoveryimage`):
+  - `error: pbrp-reborn/bootable/recovery/tools/image_generator/Android.bp:24:1: module "RecoveryImageGenerator" variant "linux_glibc_common": depends on //external/icu/icu4j:icu4j which is not visible to this module`
+  - `soong bootstrap failed with: exit status 1` (34s).
+  - Note: `source build/envsetup.sh` and `breakfast udon userdebug` succeeded prior to Soong bootstrap.
+- **Root cause (verified directly in AOSP 16 source)**:
+  - `build/soong/ui/build/finder.go:67` sets `FollowSymlinks: config.environ.IsEnvTrue("ALLOW_BP_UNDER_SYMLINKS")` (default `false`).
+  - Soong ignored symlink `bootable/recovery -> ../pbrp-reborn/bootable/recovery` and scanned real directory `pbrp-reborn/bootable/recovery/...` under package path `//pbrp-reborn/bootable/recovery/...`.
+  - 19 `visibility:` entries across 11 upstream AOSP 16 repos (`external/icu/icu4j`, `external/boringssl`, `external/brotli`, `external/bsdiff`, `external/bzip2`, `external/mdnsresponder`, `external/zlib`, `external/zstd`, `packages/modules/adb`, `system/core/init`) require `//bootable/recovery...`.
+- **Fix (real directories, zero symlinks, single GitHub repo)**:
+  - Created 3 subtree branches in `IQ-HARRY7/PBRP-REBORN` with byte-identical tree SHAs from `android-16.0` (`afd1b7d`): `recovery-16.0` (`ef6539b`), `vendor-pb-16.0` (`4ef526f`), `vendor-utils-16.0` (`1800ccf`).
+  - Updated `pbrp.xml` to remove `<project path="pbrp-reborn">` + `<linkfile>` entries and declare 3 real-directory `<project>` checkouts (`bootable/recovery`, `vendor/pb`, `vendor/utils`; workspace project count `413` → `415`).
+  - Updated `scripts/validate_pbrp.py` to forbid `pbrp-reborn` / `<linkfile>` symlinks and enforce real-directory `<project>` entries.
+  - Updated `scripts/pbrp_sync.sh`, `README.md` (incl. upgrade cleanup `rm -rf pbrp-reborn bootable/recovery vendor/pb vendor/utils` + `git -C build/make apply ../../.repo/manifests/patches/build_make/0001-pbrp-build-hooks.patch`), `PBRP_REBORN_SOURCE_SETUP.md`, `PBRP_REBORN_ARCHITECTURE.md`, and `PBRP_REBORN_STATUS.md`.
+- **Local compilation**: **not performed** (re-run `mka recoveryimage` on `x86_64` host `udon` after merging fix).
