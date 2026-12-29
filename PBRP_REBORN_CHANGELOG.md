@@ -228,3 +228,22 @@ Per `PBRP_REBORN_EXECUTION_DIRECTIVE.md`, every meaningful modification, port, e
   - `I:Switching packages (OrangeFox)`: internal theme package identifier retained so `gui/pages.cpp` theme loading stays intact.
 - **Validation**: `scripts/validate_pbrp.py` updated with regression checks for all fixes above. **Local compilation**: **not performed**.
 - **Subtree branch sync required**: `bootable/recovery` → `recovery-16.0`, `vendor/utils` → `vendor-utils-16.0`.
+
+---
+
+## 2026-12-29 — Entry 011: Normalize Optional Quotes on `PB_TORCH_PATH` / `PB_TORCH_MAX_BRIGHTNESS`
+
+- **Reported build failure** (`out/building_ERROR.txt`, `pb_beryl-bp2a-eng`, `device_xiaomi_beryl_recovery` `BoardConfig.mk:241`: `PB_TORCH_PATH := "/tmp/flashlight"`):
+  - `bootable/recovery/gui/action.cpp:2699:15: error: use of undeclared identifier 'tmp'`
+  - `#define PB_TORCH_PATH ""/tmp/flashlight""`
+- **Comparison with official PBRP `android-14.0`**:
+  - PBRP 14.0 `gui/libguitwrp_defaults.go:200-205` passed `PB_TORCH_PATH` raw (`"-DPB_TORCH_PATH="+getMakeVars(...)`), so quoted values worked while unquoted values would fail.
+  - PBRP REBORN's `gui/libfoxui_defaults.go:301` wrapped `PB_TORCH_PATH` in `"..."` unconditionally, producing `""/tmp/flashlight""` when a device tree quoted it.
+  - Audit also caught the same latent double-quote bug in the Make path: `bootable/recovery/pbrp_branding.mk:54` (`-DPB_TORCH_PATH='"$(PB_TORCH_PATH)"'`) and `vendor/pb/config/pbrp_vars_compat.mk:205` (`OF_FL_PATH1 ?= $(PB_TORCH_PATH)` → `orangefox.mk:290` `-DOF_FL_PATH1='"$(OF_FL_PATH1)"'` → `data.cpp:1019`).
+- **Fix (accepts quoted, single-quoted, and unquoted values cleanly)**:
+  - `bootable/recovery/gui/libfoxui_defaults.go`: trim surrounding quotes (`strings.TrimSpace(strings.Trim(strings.TrimSpace(...), "\"'"))`) on both `PB_TORCH_PATH` (then wrap once in `"..."`) and `PB_TORCH_MAX_BRIGHTNESS` (unquoted numeric macro), skipping empty values.
+  - `bootable/recovery/pbrp_branding.mk`: strip optional `"` / `'` via `$(strip $(subst ",,$(subst ',,...)))` before emitting `-DPB_MAX_BRIGHT_VALUE` and `-DPB_TORCH_PATH`.
+  - `vendor/pb/config/pbrp_vars_compat.mk`: strip optional `"` / `'` when bridging `PB_TORCH_PATH` → `OF_FL_PATH1` so upstream `orangefox.mk` stays unmodified and emits `-DOF_FL_PATH1='"/path"'`.
+  - `scripts/validate_pbrp.py`: added static regression checks for all three files.
+- **Local compilation**: **not performed** (verified via static validation and quote-normalization checks).
+- **Subtree branches updated**: `bootable/recovery` → `recovery-16.0`, `vendor/pb` → `vendor-pb-16.0`.

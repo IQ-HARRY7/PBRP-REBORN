@@ -201,8 +201,11 @@ $(foreach pair,$(PB_TO_FOUNDATION_MAP),\
 
 # Legacy PBRP convenience bridges:
 # 1. PB_TORCH_PATH maps cleanly to OF_FL_PATH1 if unset.
-ifneq ($(PB_TORCH_PATH),)
-  OF_FL_PATH1 ?= $(PB_TORCH_PATH)
+#    Strip optional surrounding quotes so orangefox.mk's -DOF_FL_PATH1='"$(OF_FL_PATH1)"'
+#    does not emit ""/path"" when a device tree quotes PB_TORCH_PATH.
+_pb_torch_path_clean := $(strip $(subst ",,$(subst ',,$(PB_TORCH_PATH))))
+ifneq ($(_pb_torch_path_clean),)
+  OF_FL_PATH1 ?= $(_pb_torch_path_clean)
 endif
 
 # 2. PB_DISABLE_DEFAULT_TREBLE_COMP (android-14.0 PBRP flag) maps to
