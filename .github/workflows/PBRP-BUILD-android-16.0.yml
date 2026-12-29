@@ -25,22 +25,22 @@ on:
         description: Device tree repository URL
         required: true
         type: string
-        default: https://github.com/snowwolf725/device_oneplus_udon
+        default: ""
       DEVICE_TREE_BRANCH:
-        description: PBRP device tree branch
+        description: Device tree branch
         required: true
         type: string
-        default: pbrp-16.0
+        default: ""
       DEVICE_PATH:
-        description: Device path in the source tree (device/<vendor>/<codename>)
+        description: Device path in the source tree (e.g. device/<vendor>/<codename>)
         required: true
         type: string
-        default: device/oneplus/udon
+        default: ""
       LUNCH_PRODUCT:
-        description: PBRP lunch product (as defined by AndroidProducts.mk)
-        required: true
+        description: Lunch product (optional; leave blank to auto-detect from AndroidProducts.mk)
+        required: false
         type: string
-        default: pb_udon-bp2a
+        default: ""
       BUILD_TYPE:
         description: Build variant
         required: true
@@ -87,7 +87,7 @@ permissions:
 jobs:
   build:
     if: github.event_name == 'workflow_dispatch'
-    name: Build ${{ inputs.LUNCH_PRODUCT }} (${{ inputs.MANIFEST_BRANCH }})
+    name: Build ${{ inputs.LUNCH_PRODUCT || inputs.DEVICE_PATH }} (${{ inputs.MANIFEST_BRANCH }})
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     defaults:
@@ -101,7 +101,7 @@ jobs:
       DEVICE_TREE_BRANCH: ${{ inputs.DEVICE_TREE_BRANCH }}
       DEVICE_PATH: ${{ inputs.DEVICE_PATH }}
       LUNCH_PRODUCT: ${{ inputs.LUNCH_PRODUCT }}
-      LUNCH_COMBO: ${{ inputs.LUNCH_PRODUCT }}-${{ inputs.BUILD_TYPE }}
+      BUILD_TYPE: ${{ inputs.BUILD_TYPE }}
       BUILD_TARGET: ${{ inputs.BUILD_TARGET }}
       SWAP_SIZE_GB: ${{ inputs.SWAP_SIZE_GB }}
       JAVA_VERSION: ${{ inputs.JAVA_VERSION }}
@@ -116,7 +116,11 @@ jobs:
           set -euo pipefail
 
           [[ "$SWAP_SIZE_GB" =~ ^[0-9]+$ ]] || { echo "::error::SWAP_SIZE_GB must be a whole number"; exit 1; }
-          [[ "$LUNCH_PRODUCT" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "::error::LUNCH_PRODUCT contains invalid characters"; exit 1; }
+          [ -n "$DEVICE_TREE_URL" ] || { echo "::error::DEVICE_TREE_URL is required"; exit 1; }
+          [ -n "$DEVICE_TREE_BRANCH" ] || { echo "::error::DEVICE_TREE_BRANCH is required"; exit 1; }
+          DEVICE_PATH="${DEVICE_PATH%/}"
+          [ -n "$DEVICE_PATH" ] || { echo "::error::DEVICE_PATH is required"; exit 1; }
+          [ -z "$LUNCH_PRODUCT" ] || [[ "$LUNCH_PRODUCT" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "::error::LUNCH_PRODUCT contains invalid characters"; exit 1; }
           case "$DEVICE_PATH" in
             /* | *..*) echo "::error::DEVICE_PATH must be a relative path"; exit 1 ;;
           esac
@@ -160,6 +164,7 @@ jobs:
           {
             echo "JOB_START=$(date +%s)"
             echo "SRC_DIR=$src"
+            echo "DEVICE_PATH=$DEVICE_PATH"
             echo "RESOURCES_SH=$RUNNER_TEMP/resources.sh"
             echo "RELEASE_DIR=$RUNNER_TEMP/release"
             echo "NOTES_FILE=$RUNNER_TEMP/notes.md"
@@ -268,13 +273,82 @@ jobs:
         run: |
           cd "$SRC_DIR"
 
+          ap_mk="$DEVICE_PATH/AndroidProducts.mk"
+          if [ -z "$LUNCH_PRODUCT" ]; then
+            if [ ! -f "$ap_mk" ]; then
+              echo "::error::Cannot auto-detect lunch product: $ap_mk not found"
+              exit 1
+            fi
+            detected="$(python3 - "$ap_mk" "$BUILD_TYPE" "vendor/twrp/vars/aosp_target_release" <<'PY'
+          import os, re, sys
+
+          ap_path, build_type, rel_file = sys.argv[1], sys.argv[2], sys.argv[3]
+          raw = open(ap_path, encoding="utf-8", errors="replace").read()
+          joined = re.sub(r"\\\r?\n", " ", raw)
+
+          def get_tokens(var):
+              toks = []
+              for line in joined.splitlines():
+                  line = line.split("#", 1)[0].strip()
+                  m = re.match(rf"^{var}\s*[:+?]?=\s*(.*)$", line)
+                  if m:
+                      toks.extend(m.group(1).split())
+              return toks
+
+          choices = get_tokens("COMMON_LUNCH_CHOICES")
+          if choices:
+              exact = [c for c in choices if c.endswith(f"-{build_type}")]
+              if exact:
+                  combo = exact[0]
+              else:
+                  base = re.sub(r"-(eng|userdebug|user)$", "", choices[0])
+                  combo = f"{base}-{build_type}"
+              prod = re.sub(r"-(eng|userdebug|user)$", "", combo)
+              print(f"{prod} {combo}")
+              sys.exit(0)
+
+          makefiles = get_tokens("PRODUCT_MAKEFILES")
+          if makefiles:
+              stem = os.path.splitext(os.path.basename(makefiles[0]))[0]
+              rel = ""
+              if os.path.isfile(rel_file):
+                  rel = open(rel_file, encoding="utf-8", errors="replace").read().strip()
+                  if rel and not re.match(r"^[A-Za-z0-9_]+$", rel):
+                      rel = ""
+              prod = f"{stem}-{rel}" if rel else stem
+              print(f"{prod} {prod}-{build_type}")
+              sys.exit(0)
+          PY
+            )"
+            if [ -z "$detected" ]; then
+              echo "::error::Could not auto-detect lunch product from $ap_mk"
+              exit 1
+            fi
+            read -r LUNCH_PRODUCT LUNCH_COMBO <<< "$detected"
+            echo "Auto-detected lunch combo: $LUNCH_COMBO"
+          else
+            LUNCH_COMBO="${LUNCH_PRODUCT}-${BUILD_TYPE}"
+          fi
+
+          {
+            echo "LUNCH_PRODUCT=$LUNCH_PRODUCT"
+            echo "LUNCH_COMBO=$LUNCH_COMBO"
+          } >> "$GITHUB_ENV"
+
           set +e
           source build/envsetup.sh
           export ALLOW_MISSING_DEPENDENCIES=true
           export PB_BUILD_DEVICE="${DEVICE_PATH##*/}"
           set -e
 
-          lunch "$LUNCH_COMBO" || { echo "::error::lunch $LUNCH_COMBO failed"; exit 1; }
+          if ! lunch "$LUNCH_COMBO"; then
+            if [ -f "$ap_mk" ]; then
+              echo "Available definitions in $ap_mk:"
+              grep -E 'PRODUCT_MAKEFILES|COMMON_LUNCH_CHOICES|\.mk|-(eng|userdebug|user)' "$ap_mk" || true
+            fi
+            echo "::error::lunch $LUNCH_COMBO failed"
+            exit 1
+          fi
           echo "PRODUCT_OUT=$OUT" >> "$GITHUB_ENV"
 
           touch "$BUILD_MARK"
