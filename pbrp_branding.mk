@@ -46,10 +46,14 @@ ifeq ($(PB_DISABLE_DEFAULT_TREBLE_COMP),true)
 endif
 
 # Fixes legacy android-14.0 typo (PB_TORCH_BRIGHTNESS_MAX -> PB_TORCH_MAX_BRIGHTNESS)
-ifneq ($(PB_TORCH_MAX_BRIGHTNESS),)
-    LOCAL_CFLAGS += -DPB_MAX_BRIGHT_VALUE=$(PB_TORCH_MAX_BRIGHTNESS)
+# and strips optional surrounding quotes so both quoted and unquoted BoardConfig
+# values work without producing ""/path"" in C/C++.
+_pb_torch_max_clean := $(strip $(subst ",,$(subst ',,$(PB_TORCH_MAX_BRIGHTNESS))))
+ifneq ($(_pb_torch_max_clean),)
+    LOCAL_CFLAGS += -DPB_MAX_BRIGHT_VALUE=$(_pb_torch_max_clean)
 endif
 
-ifneq ($(PB_TORCH_PATH),)
-    LOCAL_CFLAGS += -DPB_TORCH_PATH='"$(PB_TORCH_PATH)"'
+_pb_torch_path_clean := $(strip $(subst ",,$(subst ',,$(PB_TORCH_PATH))))
+ifneq ($(_pb_torch_path_clean),)
+    LOCAL_CFLAGS += -DPB_TORCH_PATH='"$(_pb_torch_path_clean)"'
 endif

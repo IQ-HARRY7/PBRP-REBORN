@@ -296,11 +296,13 @@ func globalFlags(ctx android.BaseContext) []string {
 		cflags = append(cflags, "-DAB_OTA_UPDATER=1")
 	}
 
-	// PBRP REBORN torch flags exported via twrpVarsPlugin (pbrp_soong_config.mk)
-	if torchPath := getMakeVars(ctx, "PB_TORCH_PATH"); torchPath != "" {
+	// PBRP REBORN torch flags exported via twrpVarsPlugin (pbrp_soong_config.mk).
+	// Strip optional surrounding quotes so both quoted ("/path") and unquoted
+	// (/path) BoardConfig values compile cleanly without producing ""/path"".
+	if torchPath := strings.TrimSpace(strings.Trim(strings.TrimSpace(getMakeVars(ctx, "PB_TORCH_PATH")), "\"'")); torchPath != "" {
 		cflags = append(cflags, "-DPB_TORCH_PATH=\""+torchPath+"\"")
 	}
-	if torchMax := getMakeVars(ctx, "PB_TORCH_MAX_BRIGHTNESS"); torchMax != "" {
+	if torchMax := strings.TrimSpace(strings.Trim(strings.TrimSpace(getMakeVars(ctx, "PB_TORCH_MAX_BRIGHTNESS")), "\"'")); torchMax != "" {
 		cflags = append(cflags, "-DPB_MAX_BRIGHT_VALUE="+torchMax)
 	}
 	return cflags
