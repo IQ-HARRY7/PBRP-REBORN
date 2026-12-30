@@ -126,6 +126,27 @@ pbrp: $(pbrpimage) $(PB_KEYCHECK_DEP)
 	$(hide) if [ -n "$(MAGISKBOOT_BIN)" ] && [ -f "$(MAGISKBOOT_BIN)" ]; then cp -f "$(MAGISKBOOT_BIN)" "$(WORK_PATH)/magiskboot" && chmod 755 "$(WORK_PATH)/magiskboot"; else echo "WARNING: magiskboot binary not found; boot/vendor_boot/init_boot patching requires magiskboot"; fi
 	$(hide) if [ -n "$(KEYCHECK)" ] && [ -f "$(KEYCHECK)" ]; then cp -f "$(KEYCHECK)" "$(WORK_PATH)/META-INF/"; fi
 	$(hide) cp -f "$(RECOVERYPATH)" "$(WORK_PATH)/"
+	$(hide) PB_MODE="recovery"; \
+		if [ "$(VENDOR_BOOT_RECOVERY)" = "true" ]; then PB_MODE="vendor_boot"; \
+		elif [ "$(INIT_BOOT_RECOVERY)" = "true" ]; then PB_MODE="init_boot"; \
+		elif [ "$(RECOVERY_AS_BOOT)" = "true" ]; then PB_MODE="recovery_as_boot"; fi; \
+		HAS_KC="false"; [ -n "$(KEYCHECK)" ] && [ -f "$(KEYCHECK)" ] && HAS_KC="true"; \
+		HOST_MB=""; [ -x "$(BUILD_TOP)/vendor/recovery/tools/magiskboot" ] && HOST_MB="$(BUILD_TOP)/vendor/recovery/tools/magiskboot"; \
+		if [ -x "$(BUILD_TOP)/$(PB_VENDOR)/build/gen_flash_extras.sh" ]; then \
+			"$(BUILD_TOP)/$(PB_VENDOR)/build/gen_flash_extras.sh" \
+				--work-dir "$(WORK_PATH)" \
+				--image "$(RECOVERYPATH)" \
+				--payload-name "$$(basename "$(RECOVERYPATH)")" \
+				--mode "$$PB_MODE" \
+				--ab "$(AB)" \
+				--header-version "$(BOARD_BOOT_HEADER_VERSION)" \
+				--host-magiskboot "$$HOST_MB" \
+				--device "$(TARGET_DEVICE)" \
+				--version "$(VERSION)" \
+				--build-type "$(PB_BUILD_TYPE)" \
+				--zip-name "$(ZIP_NAME)" \
+				--has-keycheck "$$HAS_KC"; \
+		fi
 	$(hide) cd $(WORK_PATH) && zip -r "$(ZIP_NAME)" .
 	$(hide) mv "$(WORK_PATH)/$(ZIP_NAME)" "$(TARGET_DIR)/"
 	$(hide) if [ -f "$(BUILD_TOP)/$(PB_VENDOR)/.pb.1" ]; then cat "$(BUILD_TOP)/$(PB_VENDOR)/.pb.1"; fi
