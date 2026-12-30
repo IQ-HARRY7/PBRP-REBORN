@@ -3537,10 +3537,10 @@ bool TWFunc::Fresh_Fox_Install()
 	#endif
 
 	#ifdef OF_DONT_PATCH_ON_FRESH_INSTALLATION
-	    gui_print("Fresh OrangeFox installation - not running the dm-verity/forced-encryption patches\n");
+	    gui_print("Fresh PBRP installation - not running the dm-verity/forced-encryption patches\n");
 	#else
 	    New_Fox_Installation = 1;
-	    gui_print("Fresh OrangeFox installation - about to run the dm-verity/forced-encryption patches\n");
+	    gui_print("Fresh PBRP installation - about to run the dm-verity/forced-encryption patches\n");
      	    if (Fox_Current_ROM_IsMIUI == 1)
      	       {
 		  Fox_Force_Deactivate_Process = 1;
@@ -3581,7 +3581,7 @@ bool TWFunc::Patch_DM_Verity(void)
   LOGINFO("OrangeFox: entering Patch_DM_Verity()\n");
   if (DataManager::GetIntValue(FOX_DISABLE_DM_VERITY) != 1)
     {
-	gui_print("OrangeFox: Not patching DM_Verity.\n");  
+	gui_print("PBRP: Not patching DM_Verity.\n");  
 	return false;
     }
 
@@ -3734,7 +3734,7 @@ bool Patch_DM_Verity_In_System_Fstab(void)
       DataManager::GetValue(FOX_DISABLE_DM_VERITY, verity);
       if (verity != 1)
        {
-          gui_print ("OrangeFox: 'Disable DM-Verity' not enabled.\n");
+          gui_print ("PBRP: 'Disable DM-Verity' not enabled.\n");
           return false;
        }
   
@@ -3928,14 +3928,14 @@ bool Patch_Forced_Encryption_In_System_Fstab(void)
       DataManager::GetValue(FOX_DISABLE_FORCED_ENCRYPTION, encryption);
       if (encryption != 1)
          {
-            gui_print ("OrangeFox: 'Disable Forced-Encryption' not enabled.\n");
+            gui_print ("PBRP: 'Disable Forced-Encryption' not enabled.\n");
             return false;
          }
   
       #ifdef OF_DONT_PATCH_ENCRYPTED_DEVICE
       if (StorageIsEncrypted())
         {
-            gui_print ("OrangeFox: Storage is encrypted. Not patching system fstab.\n");
+            gui_print ("PBRP: Storage is encrypted. Not patching system fstab.\n");
             return false;
         }
       #endif
@@ -3989,7 +3989,7 @@ bool Patch_Forced_Encryption_In_System_Fstab(void)
  
       if (d1 == NULL)
         {
-	    gui_print ("OrangeFox: Forced-Encryption not patched in system fstab - cannot mount either /system or /vendor. Reboot OrangeFox and try again.\n");
+	    gui_print ("PBRP: Forced-Encryption not patched in system fstab - cannot mount either /system or /vendor. Reboot recovery and try again.\n");
 	    if (stat == 2)
 		LOGINFO("Unable to open '%s'\n", fstab2.c_str());
 	    else 
@@ -4052,14 +4052,14 @@ bool TWFunc::Patch_Forced_Encryption(void)
   LOGINFO("OrangeFox: entering Patch_Forced_Encyption()\n");
   if (DataManager::GetIntValue(FOX_DISABLE_FORCED_ENCRYPTION) != 1)
   {
-  	gui_print("OrangeFox: Not patching forced encryption.\n");
+  	gui_print("PBRP: Not patching forced encryption.\n");
   	return false;  
   }
   
   #ifdef OF_DONT_PATCH_ENCRYPTED_DEVICE
   if (StorageIsEncrypted())
     {
-  	gui_print("OrangeFox: Storage is already encrypted. Not patching the boot image.\n");
+  	gui_print("PBRP: Storage is already encrypted. Not patching the boot image.\n");
   	return false;	     
     }
   #endif
@@ -4469,7 +4469,7 @@ std::string magiskboot = TWFunc::Get_MagiskBoot();
 
   if (DataManager::GetIntValue(FOX_ADVANCED_STOCK_REPLACE) != 1 &&
       DataManager::GetIntValue(PB_ADVANCED_STOCK_REPLACE) != 1) {
-        gui_print("- NOTE: you have disabled the stock recovery deactivation feature.\n- Your ROM's recovery will now probably overwrite OrangeFox!\n");
+        gui_print("- NOTE: you have disabled the stock recovery deactivation feature.\n- Your ROM's recovery will now probably overwrite PBRP!\n");
   	return;
   }
 
@@ -5191,7 +5191,7 @@ void TWFunc::update_permissions_on_reboot() {
 bool TWFunc::Block_Operations_Until_Reboot() {
 #ifdef OF_BLOCK_OPERATIONS_AFTER_ROM_FLASH
 	if (TWFunc::Fox_Property_Get("fox_block_operations_pending_reboot") == "blocking") {
-		gui_print_color("error", "\n\nThis operation has been blocked. Reboot OrangeFox (NOW!) before doing anything else.\n\n");
+		gui_print_color("error", "\n\nThis operation has been blocked. Reboot PitchBlack Recovery Project (NOW!) before doing anything else.\n\n");
 		return true;
 	}
 	return false;

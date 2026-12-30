@@ -332,7 +332,7 @@ int Fox_Fifo::Cmd_Flash(const Json::Value& args) {
 	if (rc == 0 && DataManager::GetIntValue(TW_AUTO_REFLASHTWRP_VAR) != 0) {
 		twrpRepacker repacker;
 		if (!repacker.Flash_Current_Twrp())
-			gui_print("fox: warning: OrangeFox reflash failed\n");
+			gui_print("fox: warning: PBRP reflash failed\n");
 	}
 	return rc;
 }
@@ -724,13 +724,13 @@ int Fox_Fifo::Cmd_Format_Data(const Json::Value& args) {
 }
 
 int Fox_Fifo::Cmd_Reflash(const Json::Value& /*args*/) {
-	gui_print("Reflashing OrangeFox...\n");
+	gui_print("Reflashing PitchBlack Recovery Project...\n");
 	twrpRepacker repacker;
 	if (!repacker.Flash_Current_Twrp()) {
 		gui_print("fox: reflash failed\n");
 		return 1;
 	}
-	gui_print("OrangeFox reflashed\n");
+	gui_print("PitchBlack Recovery Project reflashed\n");
 	return 0;
 }
 

@@ -2300,7 +2300,7 @@ bool TWPartition::Wipe_Encryption() {
 #endif
 		if (Is_FBE) {
 		    if (DataManager::GetIntValue(FOX_DISABLE_FORCED_ENCRYPTION) != 1) {
-			gui_msg(Msg(msg::kWarning, "data_media_fbe_msg=OrangeFox will not recreate /data/media on an FBE device. Please reboot into your rom to create /data/media."));
+			gui_msg(Msg(msg::kWarning, "data_media_fbe_msg=PBRP will not recreate /data/media on an FBE device. Please reboot into your rom to create /data/media."));
 		    }
 		} else {
 			if (Has_Data_Media && !Symlink_Mount_Point.empty()) {

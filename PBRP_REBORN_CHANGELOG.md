@@ -247,3 +247,23 @@ Per `PBRP_REBORN_EXECUTION_DIRECTIVE.md`, every meaningful modification, port, e
   - `scripts/validate_pbrp.py`: added static regression checks for all three files.
 - **Local compilation**: **not performed** (verified via static validation and quote-normalization checks).
 - **Subtree branches updated**: `bootable/recovery` → `recovery-16.0`, `vendor/pb` → `vendor-pb-16.0`.
+
+---
+
+## 2026-12-30 — Entry 012: Make Final ZIP Package & Runtime Identity Pure PBRP (OrangeFox Kept Under the Hood)
+
+- **Comparison of real `beryl` build outputs** (`out/(OUR)PBRP-4.0-UNOFFICIAL-beryl.zip` 92 MB vs `out/(official)PBRP-beryl-4.0-20261230-0910-UNOFFICIAL.zip` 61 MB; both `vendor_boot` v4 recovery ramdisks decompressed and diffed):
+  - **Under-the-hood foundation (kept 100% intact)**: modern Android 16 libs/crypto, `prebuilt/arm64/{ksud,magiskboot,magiskboot_updated,keystore2_v36,libc++_v36.so,...}`, `FFiles/*`, `sbin/fox_list_apps` (apps manager), `sbin/mmgui` (KernelSU/SukiSU/Magisk module manager), `sbin/foxstart.sh`, `sbin/bash`, `sbin/nano`, `system/etc/fox.cfg`, `system/etc/terminfo/`, Wi-Fi/crypto stacks, `ro.orangefox.*` internal props, and `orangefox_soong_config.mk`.
+  - **Why `(OUR)` still looked like OrangeFox**:
+    1. `pbrp_vendor_hook.sh` still ran OrangeFox's `do_create_update_zip()`, bundling `INSTALL.txt` ("Installation of OrangeFox"), OrangeFox's 30 KB `update-binary`, `sdcard/Fox/FoxFiles/{AromaFM,Magisk,uninstall}.zip` + `fox.bashrc` (22 MB), `META-INF/debug/fox_build_vars.txt`, `flash-*.{sh,bat}`, renaming `vendor_boot.img` → `recovery.img` + 39 MB `vendor_ramdisk_recovery.cpio`, and using OrangeFox's filename format.
+    2. `OrangeFox_vendor.sh:1839` ran `sed -i "s/$TARGET_PRODUCT/fox_$FOX_DEVICE/g" $DEFAULT_PROP`, overwriting `pb_beryl` with `fox_beryl` in `prop.default`.
+    3. 18 remaining user-visible `OrangeFox` console/error strings inside `bootable/recovery/`.
+- **Minimal changes applied (no architecture redesign)**:
+  - `vendor/utils/build/pbrp_vendor_hook.sh`:
+    - Disabled `OrangeFox_vendor.sh`'s `fox_$FOX_DEVICE` rewrite so `prop.default` preserves `pb_<device>`.
+    - Replaced `do_create_update_zip` invocation with `pbrp_create_update_zip`, producing an authentic PBRP flashable ZIP (`PBRP-<device>-<ver>-<YYYYMMDD-HHMM>-<type>.zip` + `.md5`) with `META-INF/com/google/android/update-binary`, `update-script`, optional `META-INF/keycheck`, modern `magiskboot` from `vendor/recovery/prebuilt/<arch>/`, real partition payload (`vendor_boot.img` / `init_boot.img` / `recovery.img` / `ramdisk-recovery.cpio`), optional local `PBRP/tools/`, and safe AOSP testkey signing via `sign_zip.sh` (restores unsigned zip cleanly if signing fails).
+  - `vendor/utils/updater/update-binary`: added `vendor_ramdisk/recovery.cpio` and `vendor_ramdisk/*.cpio` detection for compatibility with modern canary `magiskboot` alongside legacy `*.cpio`.
+  - Rebranded the remaining 18 user-visible `OrangeFox` strings in `twrp-functions.cpp`, `twrpRepacker.cpp`, `partition.cpp`, `fox_fifo/fox_fifo.cpp`, and `gui/pages.cpp` to `PBRP` / `PitchBlack Recovery Project` (all internal props/APIs untouched).
+  - Added static regression checks in `scripts/validate_pbrp.py`.
+- **Local compilation**: **not performed** (verified via dry-run hook transformation, mock ZIP-packager simulation incl. signing-failure fallback, `bash -n`, and `validate_pbrp.py`).
+- **Subtree branches updated**: `bootable/recovery` → `recovery-16.0`, `vendor/utils` → `vendor-utils-16.0`.

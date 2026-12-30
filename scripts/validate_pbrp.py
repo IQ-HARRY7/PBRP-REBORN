@@ -260,6 +260,8 @@ def check_cpp_vendor_and_vars():
         (open(os.path.join(rec, "twrpApex.cpp"), encoding="utf-8").read().find("lseek(fd, 0, SEEK_END)") < open(os.path.join(rec, "twrpApex.cpp"), encoding="utf-8").read().find("LOOP_SET_FD"), "twrpApex.cpp measures apex_size before close(fd) (no EOVERFLOW use-after-close)"),
         ("PBRP-%pb_actual_build%" in open(os.path.join(rec, "gui/theme/common/portrait.xml"), encoding="utf-8").read(), "portrait.xml main header shows PBRP-%pb_actual_build%"),
         ("pbrp_vendor_hook.sh" in open(os.path.join(REPO, "vendor/utils/build/tasks/pbrp.mk"), encoding="utf-8").read() and os.path.isfile(os.path.join(REPO, "vendor/utils/build/pbrp_vendor_hook.sh")), "pbrp.mk overrides FOX_VENDOR with PBRP branding hook"),
+        ("pbrp_create_update_zip" in open(os.path.join(REPO, "vendor/utils/build/pbrp_vendor_hook.sh"), encoding="utf-8").read() and "fox_$FOX_DEVICE" in open(os.path.join(REPO, "vendor/utils/build/pbrp_vendor_hook.sh"), encoding="utf-8").read(), "pbrp_vendor_hook.sh packages PBRP ZIP and preserves pb_<device> identity"),
+        ("vendor_ramdisk/recovery.cpio" in open(os.path.join(REPO, "vendor/utils/updater/update-binary"), encoding="utf-8").read(), "update-binary supports modern magiskboot vendor_ramdisk/recovery.cpio layout"),
     ]
     for cond, msg in checks:
         ok(msg) if cond else fail(msg)
