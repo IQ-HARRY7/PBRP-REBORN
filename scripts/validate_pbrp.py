@@ -262,6 +262,7 @@ def check_cpp_vendor_and_vars():
         ("pbrp_vendor_hook.sh" in open(os.path.join(REPO, "vendor/utils/build/tasks/pbrp.mk"), encoding="utf-8").read() and os.path.isfile(os.path.join(REPO, "vendor/utils/build/pbrp_vendor_hook.sh")), "pbrp.mk overrides FOX_VENDOR with PBRP branding hook"),
         ("pbrp_create_update_zip" in open(os.path.join(REPO, "vendor/utils/build/pbrp_vendor_hook.sh"), encoding="utf-8").read() and "fox_$FOX_DEVICE" in open(os.path.join(REPO, "vendor/utils/build/pbrp_vendor_hook.sh"), encoding="utf-8").read(), "pbrp_vendor_hook.sh packages PBRP ZIP and preserves pb_<device> identity"),
         ("vendor_ramdisk/recovery.cpio" in open(os.path.join(REPO, "vendor/utils/updater/update-binary"), encoding="utf-8").read(), "update-binary supports modern magiskboot vendor_ramdisk/recovery.cpio layout"),
+        (os.path.isfile(os.path.join(REPO, "vendor/utils/build/gen_flash_extras.sh")) and "gen_flash_extras.sh" in open(os.path.join(REPO, "vendor/utils/build/pbrp_vendor_hook.sh"), encoding="utf-8").read() and "gen_flash_extras.sh" in open(os.path.join(REPO, "vendor/utils/build/tasks/pbrp.mk"), encoding="utf-8").read(), "gen_flash_extras.sh wired into both pbrp_vendor_hook.sh and pbrp.mk"),
     ]
     for cond, msg in checks:
         ok(msg) if cond else fail(msg)
@@ -326,6 +327,7 @@ def check_syntax_and_hygiene():
         "vendor/utils/scripts/fetch_pbrp_tools.sh",
         "vendor/utils/updater/update-binary",
         "vendor/utils/build/pbrp_vendor_hook.sh",
+        "vendor/utils/build/gen_flash_extras.sh",
     ):
         res = subprocess.run(["bash", "-n", os.path.join(REPO, rel)], capture_output=True, text=True)
         ok(f"bash -n OK: {rel}") if res.returncode == 0 else fail(f"bash -n failed ({rel}): {res.stderr.strip()}")

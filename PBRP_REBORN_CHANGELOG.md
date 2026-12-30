@@ -267,3 +267,20 @@ Per `PBRP_REBORN_EXECUTION_DIRECTIVE.md`, every meaningful modification, port, e
   - Added static regression checks in `scripts/validate_pbrp.py`.
 - **Local compilation**: **not performed** (verified via dry-run hook transformation, mock ZIP-packager simulation incl. signing-failure fallback, `bash -n`, and `validate_pbrp.py`).
 - **Subtree branches updated**: `bootable/recovery` → `recovery-16.0`, `vendor/utils` → `vendor-utils-16.0`.
+
+---
+
+## 2026-12-30 — Entry 013: Add Dynamic PBRP `INSTALL.txt`, Real-Name Fastboot Scripts, and `vendor_ramdisk_recovery.cpio`
+
+- **Comparison of real `beryl` outputs** (`out/OrangeFox-R12.0-Unofficial-beryl.zip` 99 MB vs `out/PBRP-beryl-4.0-20261230-1531-UNOFFICIAL.zip` 40 MB):
+  - Verified Entry 012 succeeded on real CI: `prop.default` preserves `ro.product.system.name=pb_beryl`, `ro.build.flavor=pb_beryl-eng`, and `ro.pb.version=4.0-16-20261230-beryl-UNOFFICIAL`, with real `vendor_boot.img`, modern `magiskboot` (988,984 B), `META-INF/keycheck`, and clean AOSP testkey signature.
+  - Noted two real bugs in OrangeFox's helper scripts not to repeat: `flash-ramdisk.{sh,bat}` echoed `"ramdisk.cpio.gz"` while flashing `vendor_ramdisk_recovery.cpio`, and `flash-whole-image.{sh,bat}` renamed `vendor_boot.img` to `recovery.img` and ran `fastboot flash vendor_boot recovery.img`.
+- **Minimal changes applied (no architecture redesign, zero hardcoded device/partition names)**:
+  - Added shared `vendor/utils/build/gen_flash_extras.sh` (PBRP GPL-3.0-or-later header):
+    - On `vendor_boot` builds, extracts `vendor_ramdisk_recovery.cpio` (also checks `vendor_ramdisk/recovery.cpio` for canary `magiskboot` and `ramdisk.cpio` for v3) using host `vendor/recovery/tools/magiskboot unpack -n` inside a cleaned temp dir, and emits `flash-ramdisk.{sh,bat}` targeting `vendor_boot:recovery <ramdisk_name>` at `fastbootd`.
+    - For all `.img` payloads (`vendor_boot.img`, `init_boot.img`, `boot.img`, `recovery.img`), emits `flash-whole-image.{sh,bat}` using the real partition name and real image filename (LF + `0755` for `.sh`, CRLF for `.bat`).
+    - Emits dynamic `INSTALL.txt` tailored to device, version, build type, detected image type/header version, A/B layout, ZIP flashing instructions, bootloader `fastboot` whole-image instructions, and `fastbootd` ramdisk instructions (when extracted).
+  - Wired `gen_flash_extras.sh` into both `vendor/utils/build/pbrp_vendor_hook.sh` and `vendor/utils/build/tasks/pbrp.mk`.
+  - Added static regression check in `scripts/validate_pbrp.py`.
+- **Local compilation**: **not performed** (verified via `gen_flash_extras.sh` test runs across all 4 partition modes, dry-run hook transformation, `bash -n`, and `validate_pbrp.py`).
+- **Subtree branch updated**: `vendor/utils` → `vendor-utils-16.0`.

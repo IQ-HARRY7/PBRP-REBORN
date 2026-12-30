@@ -176,6 +176,36 @@ pbrp_create_update_zip() {
   # 5. Copy recovery payload with its real partition filename
   $CP -p "$payload_src" "$work_dir/$payload_name"
 
+  # 5b. Generate real-name flash-whole-image.{sh,bat}, optional
+  #     vendor_ramdisk_recovery.cpio + flash-ramdisk.{sh,bat}, and INSTALL.txt
+  local pb_mode="recovery"
+  if [ "$pb_vb" = "true" ]; then
+    pb_mode="vendor_boot"
+  elif [ "$pb_ib" = "true" ]; then
+    pb_mode="init_boot"
+  elif [ "$pb_rab" = "true" ]; then
+    pb_mode="recovery_as_boot"
+  fi
+  local host_mb=""
+  [ -x "$FOX_VENDOR_PATH/tools/magiskboot" ] && host_mb="$FOX_VENDOR_PATH/tools/magiskboot"
+  local has_kc="false"
+  [ -n "$keycheck_bin" ] && has_kc="true"
+  if [ -x "$PBRP_UTILS_DIR/build/gen_flash_extras.sh" ]; then
+    "$PBRP_UTILS_DIR/build/gen_flash_extras.sh" \
+      --work-dir "$work_dir" \
+      --image "$RECOVERY_IMAGE" \
+      --payload-name "$payload_name" \
+      --mode "$pb_mode" \
+      --ab "$pb_ab" \
+      --header-version "${BOARD_BOOT_HEADER_VERSION:-}" \
+      --host-magiskboot "$host_mb" \
+      --device "$FOX_DEVICE" \
+      --version "$PB_OUT_VER" \
+      --build-type "$PB_OUT_TYPE" \
+      --zip-name "$(basename "$ZIP_FILE")" \
+      --has-keycheck "$has_kc"
+  fi
+
   # 6. Create zip
   (cd "$work_dir" && zip -r "$ZIP_FILE" .)
 
