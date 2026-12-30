@@ -1362,10 +1362,10 @@ int PageSet::LoadDetails(LoadingContext& ctx, xml_node<>* root)
 		if (theme_ver != TW_THEME_VERSION) {
 			LOGINFO("theme version from xml: %i, expected %i\n", theme_ver, TW_THEME_VERSION);
 			if (ctx.zip) {
-				gui_err("theme_ver_err=Custom theme version does not match OrangeFox version. Using stock theme.");
+				gui_err("theme_ver_err=Custom theme version does not match PBRP version. Using stock theme.");
 				return TW_THEME_VER_ERR;
 			} else {
-				gui_print_color("warning", "Stock theme version does not match OrangeFox version.\n");
+				gui_print_color("warning", "Stock theme version does not match PBRP version.\n");
 			}
 		}
 		xml_node<>* resolution = child->first_node("resolution");
