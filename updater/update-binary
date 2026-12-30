@@ -113,12 +113,14 @@ repack_ramdisk_partition() {
 
     if [ -f "vendor_ramdisk_recovery.cpio" ]; then
       TARGET_RAMDISK_NAME="vendor_ramdisk_recovery.cpio"
+    elif [ -f "vendor_ramdisk/recovery.cpio" ]; then
+      TARGET_RAMDISK_NAME="vendor_ramdisk/recovery.cpio"
     elif [ -f "ramdisk_recovery.cpio" ]; then
       TARGET_RAMDISK_NAME="ramdisk_recovery.cpio"
     elif [ -f "ramdisk.cpio" ]; then
       TARGET_RAMDISK_NAME="ramdisk.cpio"
     else
-      TARGET_RAMDISK_NAME=$(ls -1S -- *.cpio 2>/dev/null | head -n 1)
+      TARGET_RAMDISK_NAME=$(ls -1S -- *.cpio vendor_ramdisk/*.cpio 2>/dev/null | head -n 1)
       [ -z "$TARGET_RAMDISK_NAME" ] && abort "Stock ${part_base}${slot} unpacked but no ramdisk found!"
     fi
 
@@ -129,7 +131,13 @@ repack_ramdisk_partition() {
     cd new_extract || abort "Failed to enter extraction directory!"
     "$tool" unpack -h "../$src_img" >/dev/null 2>&1 || abort "Failed to unpack new PBRP ${part_base} image!"
 
-    SOURCE_RAMDISK=$(ls -1S -- *.cpio 2>/dev/null | head -n 1)
+    if [ -f "vendor_ramdisk_recovery.cpio" ]; then
+      SOURCE_RAMDISK="vendor_ramdisk_recovery.cpio"
+    elif [ -f "vendor_ramdisk/recovery.cpio" ]; then
+      SOURCE_RAMDISK="vendor_ramdisk/recovery.cpio"
+    else
+      SOURCE_RAMDISK=$(ls -1S -- *.cpio vendor_ramdisk/*.cpio 2>/dev/null | head -n 1)
+    fi
     [ -z "$SOURCE_RAMDISK" ] && abort "Could not find any ramdisk inside the new PBRP image!"
 
     cp -f "$SOURCE_RAMDISK" "../$TARGET_RAMDISK_NAME" || abort "Failed to replace ramdisk!"
