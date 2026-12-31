@@ -263,6 +263,7 @@ def check_cpp_vendor_and_vars():
         ("pbrp_create_update_zip" in open(os.path.join(REPO, "vendor/utils/build/pbrp_vendor_hook.sh"), encoding="utf-8").read() and "fox_$FOX_DEVICE" in open(os.path.join(REPO, "vendor/utils/build/pbrp_vendor_hook.sh"), encoding="utf-8").read(), "pbrp_vendor_hook.sh packages PBRP ZIP and preserves pb_<device> identity"),
         ("vendor_ramdisk/recovery.cpio" in open(os.path.join(REPO, "vendor/utils/updater/update-binary"), encoding="utf-8").read(), "update-binary supports modern magiskboot vendor_ramdisk/recovery.cpio layout"),
         (os.path.isfile(os.path.join(REPO, "vendor/utils/build/gen_flash_extras.sh")) and "gen_flash_extras.sh" in open(os.path.join(REPO, "vendor/utils/build/pbrp_vendor_hook.sh"), encoding="utf-8").read() and "gen_flash_extras.sh" in open(os.path.join(REPO, "vendor/utils/build/tasks/pbrp.mk"), encoding="utf-8").read(), "gen_flash_extras.sh wired into both pbrp_vendor_hook.sh and pbrp.mk"),
+        ("host_mb_abs=" in open(os.path.join(REPO, "vendor/utils/build/gen_flash_extras.sh"), encoding="utf-8").read() and "ro\\.virtual_ab\\.enabled=true" in open(os.path.join(REPO, "vendor/utils/build/pbrp_vendor_hook.sh"), encoding="utf-8").read(), "gen_flash_extras.sh resolves absolute host magiskboot and hook detects A/B & VAB from props"),
     ]
     for cond, msg in checks:
         ok(msg) if cond else fail(msg)

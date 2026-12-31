@@ -284,3 +284,20 @@ Per `PBRP_REBORN_EXECUTION_DIRECTIVE.md`, every meaningful modification, port, e
   - Added static regression check in `scripts/validate_pbrp.py`.
 - **Local compilation**: **not performed** (verified via `gen_flash_extras.sh` test runs across all 4 partition modes, dry-run hook transformation, `bash -n`, and `validate_pbrp.py`).
 - **Subtree branch updated**: `vendor/utils` → `vendor-utils-16.0`.
+
+---
+
+## 2026-12-31 — Entry 014: Fix Relative `host_magiskboot` Path (Missing `flash-ramdisk.{sh,bat}`) & A/B / VAB Detection
+
+- **Reported issue** (`out/PBRP-beryl-4.0-20261231-0719-UNOFFICIAL.zip`, GitHub Actions run `52906968392`):
+  1. `flash-ramdisk.sh`, `flash-ramdisk.bat`, and `vendor_ramdisk_recovery.cpio` were missing — exact CI log: `-- WARNING: magiskboot unpack failed; skipping vendor_ramdisk_recovery.cpio extraction`.
+     - Root cause: `gen_flash_extras.sh` ran `(cd "$vb_tmp" && "$HOST_MAGISKBOOT" unpack -n tmp.img)` where `HOST_MAGISKBOOT` was the relative path `vendor/recovery/tools/magiskboot`, which didn't exist inside `/tmp/pbrp_vb.XXXXXX`.
+  2. `INSTALL.txt` printed `A/B Device : No (non-A/B)` and `update-binary` got `IS_AB=false` even though `beryl`'s `prop.default` has `ro.build.ab_update=true` and `ro.virtual_ab.enabled=true` (and `system/etc/recovery.fstab` has 23 `slotselect` entries).
+     - Root cause: `build/make/core/Makefile:1766` does not forward `AB_OTA_UPDATER`, `PRODUCT_VIRTUAL_AB_OTA`, `PB_*`, or `FOX_*` flags into `FOX_VENDOR`.
+- **Minimal fix**:
+  - `vendor/utils/build/gen_flash_extras.sh`: resolve `HOST_MAGISKBOOT` to an absolute path before `cd "$vb_tmp"`, stop swallowing `magiskboot` error output on failure, and support `--vab true|false` (`Yes (Virtual A/B)`).
+  - `vendor/utils/build/pbrp_vendor_hook.sh`: prefer absolute `$PBRP_TOP_DIR/vendor/recovery/tools/magiskboot`, check `PB_AB_DEVICE` / `PB_VIRTUAL_AB_DEVICE` alongside `FOX_*` / `OF_*` / `AB_OTA_UPDATER` / `PRODUCT_VIRTUAL_AB_OTA`, and fall back to built `prop.default` (`ro.virtual_ab.enabled=true`, `ro.build.ab_update=true`) and `recovery.fstab` (`slotselect`).
+  - `scripts/validate_pbrp.py`: added static regression check.
+- **Note for future v5.0 `PB_*` env bridging**: `vendor/pb/config/pbrp_vars_compat.mk` already maps `PB_AB_DEVICE`, `PB_VIRTUAL_AB_DEVICE`, `PB_ENABLE_APP_MANAGER`, `PB_ENABLE_KERNELSU_SUPPORT`, `PB_ENABLE_KERNELSU_NEXT_SUPPORT`, and `PB_ENABLE_SUKISU_SUPPORT` to `FOX_*` for Make/Soong; shell-level forwarding into `OrangeFox_vendor.sh` (e.g., via `fox_env.sh` or `pbrp_vendor_hook.sh`) is not yet wired and noted as a clean future enhancement.
+- **Local compilation**: **not performed**.
+- **Subtree branch updated**: `vendor/utils` → `vendor-utils-16.0`.
