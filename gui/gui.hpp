@@ -34,6 +34,7 @@ void gui_msg(Message msg);
 void gui_err(Message msg);
 
 extern long mime;
+extern bool g_suppress_togglebacklight;
 std::string gui_parse_text(std::string inText);
 std::string gui_lookup(const std::string& resource_name, const std::string& default_value);
 void gui_switchControlMode(void);

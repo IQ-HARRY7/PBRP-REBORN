@@ -504,6 +504,7 @@ void InputHandler::process_EV_KEY(input_event& ev)
 		}
 	} else {
 		// This is a key release
+		bool toggled_blank_here = false;
 		if (DataManager::GetStrValue("of_hw_control_mode") == "1") {
 			if (!blankTimer.isScreenOff()) {
 				if (ev.code == KEY_VOLUMEUP && key_status != KS_KEY_REPEAT) {
@@ -520,6 +521,7 @@ void InputHandler::process_EV_KEY(input_event& ev)
 				}
 			} else {
 				blankTimer.toggleBlank();
+				toggled_blank_here = true;
 			}
 		} else {
 			if (ev.code == KEY_POWER && key_status != KS_KEY_REPEAT) {
@@ -529,11 +531,18 @@ void InputHandler::process_EV_KEY(input_event& ev)
 					LOGEVENT("Skipping POWER toggle due to recent screenshot\n");
 				} else {
 					blankTimer.toggleBlank();
+					toggled_blank_here = true;
 				}
 			}
 		}
-		if (mime <= 500)
+		if (mime <= 500) {
+			// Keep KeyUp running so mKeys maps stay clean (e.g. power+voldown),
+			// while blocking legacy theme togglebacklight actions (including
+			// custom themes) from immediately reversing the toggle above.
+			g_suppress_togglebacklight = toggled_blank_here;
 			kb->KeyUp(ev.code);
+			g_suppress_togglebacklight = false;
+		}
 		key_status = KS_NONE;
 		touch_status = TS_NONE;
 #ifdef TW_USE_KEY_CODE_TOUCH_SYNC

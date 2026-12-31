@@ -2653,9 +2653,9 @@ int GUIAction::setlanguage(std::string arg __unused)
 
 int GUIAction::togglebacklight(std::string arg __unused)
 {
-	if (!mime)
-    blankTimer.toggleBlank();
-  return 0;
+	if (!mime && !g_suppress_togglebacklight)
+		blankTimer.toggleBlank();
+	return 0;
 }
 
 int GUIAction::setbootslot(std::string arg)

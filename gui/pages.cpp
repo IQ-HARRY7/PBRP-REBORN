@@ -78,6 +78,7 @@ bool PageManager::mReloadTheme = false;
 std::string PageManager::mStartPage = "main";
 std::vector<language_struct> Language_List;
 long mime;
+bool g_suppress_togglebacklight = false;
 
 int tw_x_offset = 0;
 int tw_y_offset = 0;
