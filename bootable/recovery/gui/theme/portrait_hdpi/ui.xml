@@ -595,10 +595,6 @@
 				<action function="overlay">reboot_secondary</action>
 			</action>
 			<action>
-				<touch key="power"/>
-				<action function="togglebacklight"/>
-			</action>
-			<action>
 				<touch key="power+voldown"/>
 				<action function="screenshot"/>
 			</action>
@@ -712,10 +708,6 @@
 				<action function="overlay">reboot_secondary</action>
 			</action>
 			<action>
-				<touch key="power"/>
-				<action function="togglebacklight"/>
-			</action>
-			<action>
 				<touch key="power+voldown"/>
 				<action function="screenshot"/>
 			</action>
@@ -790,10 +782,6 @@
 			<action>
 				<touch hkey="power"/>
 				<action function="overlay">reboot_secondary</action>
-			</action>
-			<action>
-				<touch key="power"/>
-				<action function="togglebacklight"/>
 			</action>
 			<action>
 				<touch key="power+voldown"/>
@@ -895,10 +883,6 @@
 				<action function="overlay">reboot_secondary</action>
 			</action>
 			<action>
-				<touch key="power"/>
-				<action function="togglebacklight"/>
-			</action>
-			<action>
 				<touch key="power+voldown"/>
 				<action function="screenshot"/>
 			</action>
@@ -961,10 +945,6 @@
 			<action>
 				<touch hkey="power"/>
 				<action function="overlay">reboot_secondary</action>
-			</action>
-			<action>
-				<touch key="power"/>
-				<action function="togglebacklight"/>
 			</action>
 			<action>
 				<touch key="power+voldown"/>
@@ -1070,10 +1050,6 @@
 			<action>
 				<touch hkey="power"/>
 				<action function="overlay">reboot_secondary</action>
-			</action>
-			<action>
-				<touch key="power"/>
-				<action function="togglebacklight"/>
 			</action>
 			<action>
 				<touch key="power+voldown"/>
@@ -1283,10 +1259,6 @@
 				<action function="overlay">reboot_secondary</action>
 			</action>
 			<action>
-				<touch key="power"/>
-				<action function="togglebacklight"/>
-			</action>
-			<action>
 				<touch key="power+voldown"/>
 				<action function="screenshot"/>
 			</action>
@@ -1360,10 +1332,6 @@
 			<action>
 				<touch hkey="power"/>
 				<action function="overlay">reboot_secondary</action>
-			</action>
-			<action>
-				<touch key="power"/>
-				<action function="togglebacklight"/>
 			</action>
 			<action>
 				<touch key="power+voldown"/>
@@ -1461,10 +1429,6 @@
 			<action>
 				<touch hkey="power"/>
 				<action function="overlay">reboot_secondary</action>
-			</action>
-			<action>
-				<touch key="power"/>
-				<action function="togglebacklight"/>
 			</action>
 			<action>
 				<touch key="power+voldown"/>

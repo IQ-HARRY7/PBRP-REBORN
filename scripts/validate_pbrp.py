@@ -147,6 +147,23 @@ def check_theme_and_actions():
     else:
         fail("ui.xml missing {themeversion}")
 
+    # Regression check: fox_16.0 gui/gui.cpp directly calls blankTimer.toggleBlank()
+    # on KEY_POWER release, so built-in theme XMLs must not also bind togglebacklight
+    # to key="power" (which immediately re-blanks on wake), and gui.cpp/action.cpp
+    # must guard custom themes via g_suppress_togglebacklight.
+    for rel in ("common/portrait.xml", "portrait_hdpi/ui.xml"):
+        txt = open(os.path.join(tdir, rel), "r", encoding="utf-8").read()
+        if "togglebacklight" in txt:
+            fail(f"Duplicate togglebacklight binding remains in {rel} (conflicts with gui.cpp KEY_POWER handler)")
+        else:
+            ok(f"No duplicate togglebacklight binding in {rel}")
+    gui_cpp_txt = open(os.path.join(REPO, "bootable/recovery/gui/gui.cpp"), "r", encoding="utf-8").read()
+    action_cpp_txt = open(os.path.join(REPO, "bootable/recovery/gui/action.cpp"), "r", encoding="utf-8").read()
+    if "g_suppress_togglebacklight = toggled_blank_here;" in gui_cpp_txt and "!g_suppress_togglebacklight" in action_cpp_txt:
+        ok("gui.cpp/action.cpp guard custom-theme togglebacklight double-toggle")
+    else:
+        fail("Missing g_suppress_togglebacklight guard in gui.cpp/action.cpp")
+
     for fn_attr in [n.attrib.get("filename", "") for n in ui_root.findall(".//font")]:
         if fn_attr and not os.path.isfile(os.path.join(tdir, "common/fonts", fn_attr)):
             fail(f"Missing font referenced by ui.xml: {fn_attr}")

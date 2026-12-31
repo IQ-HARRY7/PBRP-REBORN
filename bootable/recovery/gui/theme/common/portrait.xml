@@ -3566,14 +3566,6 @@
 			</action>
 
 			<action>
-				<touch key="power"/>
-				<actions>
-					<action function="overlay"/>
-					<action function="togglebacklight"/>
-				</actions>
-			</action>
-
-			<action>
 				<touch key="power+voldown"/>
 				<action function="screenshot"/>
 			</action>
@@ -5148,11 +5140,6 @@
 			</slider>
 
 			<action>
-				<touch key="power"/>
-				<action function="togglebacklight"/>
-			</action>
-
-			<action>
 				<touch key="power+voldown" />
 				<action function="screenshot" />
 			</action>
@@ -5483,11 +5470,6 @@
 
 			<action>
 				<action function="readfile"></action>
-			</action>
-
-			<action>
-				<touch key="power"/>
-				<action function="togglebacklight"/>
 			</action>
 
 			<action>

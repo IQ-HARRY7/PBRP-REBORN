@@ -301,3 +301,26 @@ Per `PBRP_REBORN_EXECUTION_DIRECTIVE.md`, every meaningful modification, port, e
 - **Note for future v5.0 `PB_*` env bridging**: `vendor/pb/config/pbrp_vars_compat.mk` already maps `PB_AB_DEVICE`, `PB_VIRTUAL_AB_DEVICE`, `PB_ENABLE_APP_MANAGER`, `PB_ENABLE_KERNELSU_SUPPORT`, `PB_ENABLE_KERNELSU_NEXT_SUPPORT`, and `PB_ENABLE_SUKISU_SUPPORT` to `FOX_*` for Make/Soong; shell-level forwarding into `OrangeFox_vendor.sh` (e.g., via `fox_env.sh` or `pbrp_vendor_hook.sh`) is not yet wired and noted as a clean future enhancement.
 - **Local compilation**: **not performed**.
 - **Subtree branch updated**: `vendor/utils` → `vendor-utils-16.0`.
+
+---
+
+## 2026-12-31 — Entry 015: Fix Power-Button Double-Toggle (`gui.cpp` vs Theme `togglebacklight`)
+
+- **Reported issue** (`pbrp_16` on OnePlus `udon` / `ossi`, `out/recovery (1).log`, `out/dmesg (2).log`):
+  - Pressing Power locked the screen; subsequent short Power presses left it stuck; holding Power ~5 s brought up the lock screen.
+  - Also reported a "frozen frame" instead of pure black while blanked.
+- **Root cause proven from logs & source**:
+  1. **Confirmed generic bug (double `blankTimer.toggleBlank()` on `KEY_POWER` release)**:
+     - OrangeFox `fox_16.0`'s `gui/gui.cpp` (`process_EV_KEY`, lines 522 & 531) calls `blankTimer.toggleBlank()` directly on `KEY_POWER` release and expects zero XML `<touch key="power"><action function="togglebacklight"/></action>` bindings (confirmed: `fox_16.0` theme XMLs have zero `togglebacklight` entries).
+     - PBRP's ported theme XMLs retained 12 legacy `<touch key="power">` → `togglebacklight` bindings (`gui/theme/common/portrait.xml`: `reboot_secondary`, `lock`, `readfile`; `gui/theme/portrait_hdpi/ui.xml`: 9 templates).
+     - When `lock` is active, a single short Power release calls `blankTimer.toggleBlank()` (unblank → `2497`, `recovery (1).log:1499,1501,1503`) and 5 lines later calls `kb->KeyUp(KEY_POWER)` → `lock`'s `togglebacklight()` → `blankTimer.toggleBlank()` a second time (immediate re-blank → `0`, `recovery (1).log:1500,1502,1504`).
+  2. **Separate observation on frozen-frame symptom (NOT changed without device `dmesg` proof)**:
+     - `recovery (1).log:139` prints `Atomic Commit succeedUsing drm graphics.` during `drm_init()`, proving `drm_blank()` logs to unbuffered `stdout` (`twrp.cpp:423`).
+     - Yet `TW_SCREEN_BLANK_ON_BOOT` (`recovery (1).log:141-143`, `dmesg (2).log:10324-10331`) changed `<NT37705>` backlight `2497 -> 0 -> 2497` in 0.502 ms with **zero** `Atomic Commit` messages and **zero** panel-off/on DSI commands, and `recovery (1).log:1498-1505` likewise has zero `Atomic Commit` messages. That indicates `gr_fb_blank()` was skipped (`-DTW_NO_SCREEN_BLANK` active in that build's `libfoxui` flags), even though public `snowwolf725/device_oneplus_udon/pbrp-16.0/BoardConfig.mk` does not set `TW_NO_SCREEN_BLANK := true`. `dmesg (2).log` also ends at `39.775s`, before the power-button test.
+     - No speculative changes were made to `graphics_drm.cpp` or `blanktimer.cpp`.
+- **Minimal fix**:
+  - Removed the 3 duplicate `<touch key="power">` → `togglebacklight` blocks from `bootable/recovery/gui/theme/common/portrait.xml` and all 9 from `bootable/recovery/gui/theme/portrait_hdpi/ui.xml` (keeping `hkey="power"`, `power+voldown`, and `hkey="volup"` intact).
+  - Added `g_suppress_togglebacklight` (`gui/gui.hpp`, `gui/pages.cpp`, `gui/gui.cpp`, `gui/action.cpp`) mirroring `mime` so custom user themes (`/PBRP/theme/ui.zip`) that still bind `togglebacklight` to `key="power"` cannot double-toggle while `kb->KeyUp()` keeps `mKeys` maps clean and UI buttons calling `togglebacklight` continue to work.
+  - Added static regression check in `scripts/validate_pbrp.py`.
+- **Local compilation**: **not performed**.
+- **Subtree branch updated**: `bootable/recovery` → `recovery-16.0`.
