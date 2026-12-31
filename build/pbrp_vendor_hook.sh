@@ -77,6 +77,7 @@ pbrp_zip_fn = r'''
 pbrp_create_update_zip() {
   local work_dir="$OUT/zip"
   local pb_ab="false"
+  local pb_vab="false"
   local pb_vb="false"
   local pb_ib="false"
   local pb_rab="false"
@@ -96,8 +97,37 @@ pbrp_create_update_zip() {
   rm -rf "$work_dir"
   mkdir -p "$work_dir/META-INF/com/google/android"
 
-  if [ "$IS_AB_DEVICE" = "1" ] || [ "$AB_OTA_UPDATER" = "true" ] || [ "$PRODUCT_VIRTUAL_AB_OTA" = "true" ]; then
+  if [ "$IS_VIRTUAL_AB_DEVICE" = "1" ] || [ "$PRODUCT_VIRTUAL_AB_OTA" = "true" ] || \
+     [ "$PB_VIRTUAL_AB_DEVICE" = "1" ] || [ "$FOX_VIRTUAL_AB_DEVICE" = "1" ] || [ "$OF_VIRTUAL_AB_DEVICE" = "1" ]; then
+    pb_vab="true"
     pb_ab="true"
+  fi
+  if [ "$IS_AB_DEVICE" = "1" ] || [ "$AB_OTA_UPDATER" = "true" ] || \
+     [ "$PB_AB_DEVICE" = "1" ] || [ "$FOX_AB_DEVICE" = "1" ] || [ "$OF_AB_DEVICE" = "1" ]; then
+    pb_ab="true"
+  fi
+  # build/make/core/Makefile does not forward AB_OTA_UPDATER/PRODUCT_VIRTUAL_AB_OTA/PB_*
+  # into FOX_VENDOR, so also check generated recovery props & fstab when unset.
+  local prop_cand=""
+  for prop_cand in "$DEFAULT_PROP" "$OUT/recovery/root/prop.default" "$OUT/recovery/root/default.prop"; do
+    if [ -n "$prop_cand" ] && [ -f "$prop_cand" ]; then
+      if grep -q '^ro\.virtual_ab\.enabled=true$' "$prop_cand"; then
+        pb_vab="true"
+        pb_ab="true"
+      fi
+      if grep -q '^ro\.build\.ab_update=true$' "$prop_cand"; then
+        pb_ab="true"
+      fi
+    fi
+  done
+  if [ "$pb_ab" != "true" ]; then
+    local fstab_cand=""
+    for fstab_cand in "$OUT/recovery/root/system/etc/recovery.fstab" "$OUT/recovery/root/etc/recovery.fstab"; do
+      if [ -f "$fstab_cand" ] && grep -qi 'slotselect' "$fstab_cand"; then
+        pb_ab="true"
+        break
+      fi
+    done
   fi
 
   if [ "$IS_VENDOR_BOOT_RECOVERY" = "1" ]; then
@@ -187,7 +217,11 @@ pbrp_create_update_zip() {
     pb_mode="recovery_as_boot"
   fi
   local host_mb=""
-  [ -x "$FOX_VENDOR_PATH/tools/magiskboot" ] && host_mb="$FOX_VENDOR_PATH/tools/magiskboot"
+  if [ -x "$PBRP_TOP_DIR/vendor/recovery/tools/magiskboot" ]; then
+    host_mb="$PBRP_TOP_DIR/vendor/recovery/tools/magiskboot"
+  elif [ -x "$FOX_VENDOR_PATH/tools/magiskboot" ]; then
+    host_mb="$FOX_VENDOR_PATH/tools/magiskboot"
+  fi
   local has_kc="false"
   [ -n "$keycheck_bin" ] && has_kc="true"
   if [ -x "$PBRP_UTILS_DIR/build/gen_flash_extras.sh" ]; then
@@ -197,6 +231,7 @@ pbrp_create_update_zip() {
       --payload-name "$payload_name" \
       --mode "$pb_mode" \
       --ab "$pb_ab" \
+      --vab "$pb_vab" \
       --header-version "${BOARD_BOOT_HEADER_VERSION:-}" \
       --host-magiskboot "$host_mb" \
       --device "$FOX_DEVICE" \

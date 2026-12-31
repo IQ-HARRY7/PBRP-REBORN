@@ -20,6 +20,7 @@ IMAGE_PATH=""
 PAYLOAD_NAME=""
 MODE=""
 IS_AB="false"
+IS_VAB="false"
 HEADER_VER=""
 HOST_MAGISKBOOT=""
 DEVICE=""
@@ -35,6 +36,7 @@ while [ "$#" -gt 0 ]; do
     --payload-name) PAYLOAD_NAME="$2"; shift 2 ;;
     --mode) MODE="$2"; shift 2 ;;
     --ab) IS_AB="$2"; shift 2 ;;
+    --vab) IS_VAB="$2"; shift 2 ;;
     --header-version) HEADER_VER="$2"; shift 2 ;;
     --host-magiskboot) HOST_MAGISKBOOT="$2"; shift 2 ;;
     --device) DEVICE="$2"; shift 2 ;;
@@ -83,7 +85,12 @@ if [ -n "$HEADER_VER" ]; then
 fi
 
 AB_LABEL="No (non-A/B)"
-[ "$IS_AB" = "true" ] && AB_LABEL="Yes (A/B)"
+if [ "$IS_VAB" = "true" ]; then
+  AB_LABEL="Yes (Virtual A/B)"
+  IS_AB="true"
+elif [ "$IS_AB" = "true" ]; then
+  AB_LABEL="Yes (A/B)"
+fi
 
 IMAGE_BASENAME="$(basename "${IMAGE_PATH:-$PAYLOAD_NAME}")"
 RAMDISK_NAME=""
@@ -91,10 +98,13 @@ RAMDISK_NAME=""
 # 1. Extract recovery ramdisk cpio for vendor_boot builds (v4+ or v3)
 if [ "$MODE" = "vendor_boot" ] && [ -n "$IMAGE_PATH" ] && [ -f "$IMAGE_PATH" ]; then
   if [ -n "$HOST_MAGISKBOOT" ] && [ -x "$HOST_MAGISKBOOT" ]; then
+    # Resolve absolute path BEFORE cd into temp dir (relative paths break after cd!)
+    host_mb_abs="$(cd "$(dirname "$HOST_MAGISKBOOT")" && printf '%s/%s' "$PWD" "$(basename "$HOST_MAGISKBOOT")")"
     vb_tmp="$(mktemp -d "${TMPDIR:-/tmp}/pbrp_vb.XXXXXX")"
     trap 'rm -rf "$vb_tmp"' EXIT
     cp -p "$IMAGE_PATH" "$vb_tmp/tmp.img"
-    if (cd "$vb_tmp" && "$HOST_MAGISKBOOT" unpack -n tmp.img >/dev/null 2>&1); then
+    unpack_out=""
+    if unpack_out="$(cd "$vb_tmp" && "$host_mb_abs" unpack -n tmp.img 2>&1)"; then
       if [ -s "$vb_tmp/vendor_ramdisk_recovery.cpio" ]; then
         RAMDISK_NAME="vendor_ramdisk_recovery.cpio"
         cp -p "$vb_tmp/vendor_ramdisk_recovery.cpio" "$WORK_DIR/$RAMDISK_NAME"
@@ -104,9 +114,12 @@ if [ "$MODE" = "vendor_boot" ] && [ -n "$IMAGE_PATH" ] && [ -f "$IMAGE_PATH" ]; 
       elif [ -s "$vb_tmp/ramdisk.cpio" ]; then
         RAMDISK_NAME="ramdisk.cpio"
         cp -p "$vb_tmp/ramdisk.cpio" "$WORK_DIR/$RAMDISK_NAME"
+      else
+        echo "-- WARNING: magiskboot unpack succeeded but no recovery ramdisk cpio found in $vb_tmp" >&2
       fi
     else
-      echo "-- WARNING: magiskboot unpack failed; skipping vendor_ramdisk_recovery.cpio extraction" >&2
+      echo "-- WARNING: magiskboot unpack failed ($host_mb_abs); skipping vendor_ramdisk_recovery.cpio extraction" >&2
+      [ -n "$unpack_out" ] && printf '%s\n' "$unpack_out" >&2
     fi
     rm -rf "$vb_tmp"
     trap - EXIT
